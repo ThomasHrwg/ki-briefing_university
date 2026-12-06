@@ -16,7 +16,7 @@
   <header class="top">
     {% if has_logo %}<img class="logo" src="/brand/logo" alt="{{ institution }}">{% endif %}
     <a class="brand" href="/">{{ t('title') }}</a>
-    <span class="inst">{{ institution }}</span>
+    {% if not has_logo %}<span class="inst">{{ institution }}</span>{% endif %}
     <div class="a11y-bar" role="group" hidden aria-label="{{ t('display') }}">
       <button type="button" class="secondary" data-a11y="font-down" aria-label="{{ t('font_smaller') }}">A−</button>
       <button type="button" class="secondary" data-a11y="font-reset" aria-label="{{ t('font_reset') }}">A</button>

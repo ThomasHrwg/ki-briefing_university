@@ -141,8 +141,12 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
     # ------------------------------------------------------------------ öffentlich
 
     @app.get("/", response_class=HTMLResponse)
-    def index(request: Request, lang: str | None = None):
-        return render(request, "index.html", pick_lang(request, lang))
+    def index(request: Request, lang: str | None = None, db: Session = Depends(get_db)):
+        # Vorschau: die neuesten freigegebenen Meldungen (sind ohnehin öffentlich im RSS-Feed)
+        preview = list(db.scalars(
+            select(Story).where(Story.status == "freigegeben").order_by(Story.reviewed_at.desc()).limit(3)
+        ))
+        return render(request, "index.html", pick_lang(request, lang), preview=preview, emojis=True)
 
     @app.post("/register", response_class=HTMLResponse)
     def register(

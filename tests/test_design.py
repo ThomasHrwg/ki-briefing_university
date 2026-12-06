@@ -111,3 +111,15 @@ def test_style_preferences_registration(client, db):
     data["layout"] = "riesig"
     data["email"] = "t@hs.de"
     assert client.post("/register", data=data).status_code == 400
+
+
+def test_landing_page_sections_and_preview(client, db):
+    src = make_source(db)
+    make_story(db, [src], title="Freigegebene Meldung")
+    make_story(db, [src], title="Geheimer Entwurf", status="neu")
+    page = client.get("/").text
+    for anchor in ('id="anmelden"', 'id="so-gehts"', "Häufige Fragen", 'href="#anmelden"'):
+        assert anchor in page
+    assert "Freigegebene Meldung" in page and "Geheimer Entwurf" not in page
+    en = client.get("/?lang=en").text
+    assert "How it works" in en and "Subscribe for free" in en

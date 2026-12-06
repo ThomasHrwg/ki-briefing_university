@@ -1,15 +1,74 @@
 {% extends "base.html" %}
+{% set L = t('landing') %}
 {% block content %}
-<h1>{{ t('register') }}</h1>
-<p class="lead">{{ t('tagline', institution=institution) }}</p>
-<p class="lang-switch"><a href="/?lang=de">Deutsch</a> · <a href="/?lang=en">English</a></p>
-<form method="post" action="/register" class="card">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>{{ t('email') }} <input type="email" name="email" required maxlength="254" autocomplete="email"></label>
-  {% set selected_areas = [] %}{% set cur_lang = lang %}{% set cur_freq = 'daily' %}{% set cur_hour = 7 %}{% set cur_easy = false %}{% set cur_emojis = true %}{% set cur_layout = 'full' %}
-  {% include "_prefs.html" %}
-  <label class="check consent"><input type="checkbox" name="consent" value="yes" required> {{ t('consent') }}
-    (<a href="/datenschutz?lang={{ lang }}">{{ t('privacy') }}</a>)</label>
-  <button type="submit">{{ t('submit') }}</button>
-</form>
+<section class="hero">
+  <p class="eyebrow">{{ L.eyebrow }} · {{ institution }}</p>
+  <h1>{{ L.hero }}</h1>
+  <p class="lead">{{ t('tagline', institution=institution) }}</p>
+  <p class="hero-actions">
+    <a class="btn" href="#anmelden">{{ L.cta }}</a>
+    <a class="btn btn-ghost" href="#so-gehts">{{ L.cta_more }}</a>
+  </p>
+  <p class="lang-switch"><a href="/?lang=de" lang="de">Deutsch</a> · <a href="/?lang=en" lang="en">English</a></p>
+</section>
+
+<section class="preview" aria-labelledby="preview-title">
+  <h2 id="preview-title">{{ L.preview_title }}</h2>
+  <div class="mail-mock">
+    <div class="mail-mock-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+    {% if preview %}
+      {% set stories = preview %}{% include "_overview.html" %}
+    {% else %}
+    <nav class="overview" aria-label="{{ L.preview_empty }}">
+      <h3><span aria-hidden="true">⚡</span> {{ t('overview') }} <span class="tag">{{ L.preview_empty }}</span></h3>
+      <ol>
+        <li><a href="#anmelden">AI Office veröffentlicht Leitlinien zur KI-Kennzeichnung</a>
+          <span class="tags"><span class="rel rel-hoch"><span aria-hidden="true">🔴</span> {{ t('relevance')['hoch'] }}</span><span class="tag"><span aria-hidden="true">🏛️</span> {{ area_labels['leitung'] }}</span></span></li>
+        <li><a href="#anmelden">Neue Handreichung zu KI in Prüfungen</a>
+          <span class="tags"><span class="rel rel-mittel"><span aria-hidden="true">🟠</span> {{ t('relevance')['mittel'] }}</span><span class="badge unconfirmed"><span aria-hidden="true">⚠</span> {{ t('unconfirmed') }}</span><span class="tag"><span aria-hidden="true">🎓</span> {{ area_labels['lehre'] }}</span></span></li>
+        <li><a href="#anmelden">Offenes Sprachmodell für datenschutzfreundlichen Betrieb</a>
+          <span class="tags"><span class="rel rel-niedrig"><span aria-hidden="true">🟢</span> {{ t('relevance')['niedrig'] }}</span><span class="tag"><span aria-hidden="true">🔐</span> {{ area_labels['it_datenschutz'] }}</span></span></li>
+      </ol>
+    </nav>
+    {% endif %}
+  </div>
+</section>
+
+<section id="so-gehts" class="features" aria-labelledby="how-title">
+  <h2 id="how-title">{{ L.how_title }}</h2>
+  <ol class="grid grid-3 steps">
+    {% for icon, title, text in L.how %}
+    <li class="feature"><span class="icon" aria-hidden="true">{{ icon }}</span><h3>{{ title }}</h3><p>{{ text }}</p></li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="features" aria-labelledby="trust-title">
+  <h2 id="trust-title">{{ L.trust_title }}</h2>
+  <ul class="grid grid-2">
+    {% for icon, title, text in L.trust %}
+    <li class="feature"><span class="icon" aria-hidden="true">{{ icon }}</span><h3>{{ title }}</h3><p>{{ text }}</p></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section id="anmelden" class="signup" aria-labelledby="form-title">
+  <h2 id="form-title">{{ L.form_title }}</h2>
+  <form method="post" action="/register" class="card">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>{{ t('email') }} <input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+    {% set selected_areas = [] %}{% set cur_lang = lang %}{% set cur_freq = 'daily' %}{% set cur_hour = 7 %}{% set cur_easy = false %}{% set cur_emojis = true %}{% set cur_layout = 'full' %}
+    {% include "_prefs.html" %}
+    <label class="check consent"><input type="checkbox" name="consent" value="yes" required> <span>{{ t('consent') }}
+      (<a href="/datenschutz?lang={{ lang }}">{{ t('privacy') }}</a>)</span></label>
+    <button type="submit" class="btn-lg">{{ t('submit') }}</button>
+  </form>
+</section>
+
+<section class="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">{{ L.faq_title }}</h2>
+  {% for q, a in L.faq %}
+  <details><summary>{{ q }}</summary><p>{{ a }}</p></details>
+  {% endfor %}
+</section>
 {% endblock %}

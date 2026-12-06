@@ -1,14 +1,14 @@
 {% extends "admin_base.html" %}
 {% block admin %}
-<h1>Meldungen: {{ status }}</h1>
+<h1>{% if status == 'neu' %}Zur Freigabe{% elif status == 'freigegeben' %}Freigegeben{% else %}Verworfen{% endif %} <span class="tag">{{ stories|length }}</span></h1>
 {% if not stories %}<p>Keine Meldungen.</p>{% endif %}
 {% for s in stories %}
 <form method="post" action="/admin/story/{{ s.id }}" class="card story-edit">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <p class="meta">
-    {% if s.confirmed %}<span class="badge ok">bestätigt ({{ s.source_names|length }} Quellen)</span>
-    {% else %}<span class="badge warn">unbestätigt (1 Quelle)</span>{% endif %}
-    {% if s.ai_generated %}<span class="badge">KI-Entwurf</span>{% else %}<span class="badge">ohne KI</span>{% endif %}
+    {% include "_tags.html" %}
+    <span class="tag">{{ s.source_names|length }} {{ 'Quelle' if s.source_names|length == 1 else 'Quellen' }}</span>
+    {% if s.ai_generated %}<span class="badge ai">KI-Entwurf</span>{% else %}<span class="tag">ohne KI</span>{% endif %}
   </p>
   <label>Überschrift <input name="headline" value="{{ s.headline }}" maxlength="300" required></label>
   <label>Kurzfassung <textarea name="summary" rows="3" maxlength="2000">{{ s.summary }}</textarea></label>

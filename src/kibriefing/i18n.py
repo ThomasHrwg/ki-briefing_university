@@ -43,6 +43,57 @@ TEXT = {
             "Betrieb in Verantwortung der jeweiligen Hochschule."
         ),
         "ai_marker": "KI-Inhalt",
+        "landing": {
+            "eyebrow": "Für alle an der Hochschule",
+            "hero": "Jeden Morgen in 2 Minuten wissen, was KI für uns bedeutet.",
+            "cta": "Kostenlos abonnieren",
+            "cta_more": "So funktioniert's",
+            "preview_title": "So sieht Ihr Briefing aus",
+            "preview_empty": "Beispiel",
+            "how_title": "So funktioniert's",
+            "how": [
+                ["🧭", "Bereiche wählen", "Leitung, Lehre, Recht, IT und mehr. Mehrfachauswahl, keine Dopplungen."],
+                ["✉️", "Bestätigen", "Ein Klick in der Bestätigungsmail, fertig."],
+                ["☕", "Lesen", "Werktags zur Wunschzeit: Schlagzeilen, Einordnung, Quellen."],
+            ],
+            "trust_title": "Worauf Sie sich verlassen können",
+            "trust": [
+                [
+                    "✅",
+                    "Geprüfte Quellen",
+                    "EU, Bund, HRK, Datenschutzbehörden und Fachportale. Nur Meldungen mit Quellenlink.",
+                ],
+                [
+                    "🧑‍💼",
+                    "Menschliche Freigabe",
+                    "Die KI entwirft, unsere Redaktion prüft jede Meldung vor dem Versand.",
+                ],
+                [
+                    "🔒",
+                    "Kein Tracking",
+                    "Keine Öffnungs- oder Klickmessung, keine IP-Speicherung, Abmelden mit einem Klick.",
+                ],
+                ["♿", "Barrierearm", "Vorlesen, große Schrift, hoher Kontrast und einfache Sprache."],
+            ],
+            "form_title": "Jetzt abonnieren",
+            "faq_title": "Häufige Fragen",
+            "faq": [
+                ["Was kostet das?", "Nichts. Das Briefing ist ein Angebot der Hochschule."],
+                [
+                    "Welche Daten werden gespeichert?",
+                    "Nur Ihre E-Mail-Adresse und Ihre Einstellungen. "
+                    "Sie können alles jederzeit herunterladen oder löschen.",
+                ],
+                [
+                    "Wer schreibt die Texte?",
+                    "Ein Sprachmodell fasst die Quellen zusammen, die Redaktion prüft und gibt frei.",
+                ],
+                [
+                    "Kann ich das Tool an meiner Hochschule nutzen?",
+                    "Ja. Es ist Open Source (MIT) und läuft lokal oder zentral.",
+                ],
+            ],
+        },
         "overview": "Auf einen Blick",
         "overview_count": "{count} Meldungen heute",
         "style_legend": "Darstellung und Schreibstil",
@@ -121,6 +172,43 @@ TEXT = {
             "operated under the responsibility of the respective university."
         ),
         "ai_marker": "AI content",
+        "landing": {
+            "eyebrow": "For everyone at the university",
+            "hero": "Know every morning, in 2 minutes, what AI means for us.",
+            "cta": "Subscribe for free",
+            "cta_more": "How it works",
+            "preview_title": "What your briefing looks like",
+            "preview_empty": "Example",
+            "how_title": "How it works",
+            "how": [
+                ["🧭", "Choose areas", "Leadership, teaching, legal, IT and more. Pick several, no duplicates."],
+                ["✉️", "Confirm", "One click in the confirmation email, done."],
+                ["☕", "Read", "On weekdays at your chosen time: headlines, context, sources."],
+            ],
+            "trust_title": "What you can rely on",
+            "trust": [
+                [
+                    "✅",
+                    "Verified sources",
+                    "EU, federal government, rectors' conference, data protection authorities "
+                    "and expert portals.",
+                ],
+                ["🧑‍💼", "Human review", "AI drafts, our editors check every item before it is sent."],
+                ["🔒", "No tracking", "No open or click tracking, no IP storage, unsubscribe with one click."],
+                ["♿", "Accessible", "Read aloud, large text, high contrast and plain language."],
+            ],
+            "form_title": "Subscribe now",
+            "faq_title": "FAQ",
+            "faq": [
+                ["What does it cost?", "Nothing. The briefing is a service of the university."],
+                [
+                    "What data is stored?",
+                    "Only your email address and settings. You can download or delete everything at any time.",
+                ],
+                ["Who writes the texts?", "A language model summarises the sources, editors review and approve."],
+                ["Can my university use the tool?", "Yes. It is open source (MIT) and runs locally or centrally."],
+            ],
+        },
         "overview": "At a glance",
         "overview_count": "{count} items today",
         "style_legend": "Display and writing style",
