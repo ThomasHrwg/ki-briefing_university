@@ -120,13 +120,13 @@ def test_logo_upload(client, admin, settings):
 def test_secrets_kept_when_blank(client, admin, settings):
     _login(client)
     _post_step(client, 3, {"llm_provider": "anthropic", "llm_model": "claude-opus-5-5", "llm_base_url": "",
-                           "llm_api_key": "sk-geheim"})
-    assert settings.llm_api_key.get_secret_value() == "sk-geheim"
+                           "llm_api_key": "sk-ant-geheim"})
+    assert settings.llm_api_key.get_secret_value() == "sk-ant-geheim"
     page = client.get("/admin/einrichtung/3").text
-    assert "sk-geheim" not in page and "gespeichert" in page
+    assert "sk-ant-geheim" not in page and "gespeichert" in page
     _post_step(client, 3, {"llm_provider": "anthropic", "llm_model": "claude-opus-5-5", "llm_base_url": "",
                            "llm_api_key": ""})
-    assert settings.llm_api_key.get_secret_value() == "sk-geheim"
+    assert settings.llm_api_key.get_secret_value() == "sk-ant-geheim"
     assert _post_step(client, 3, {"llm_provider": "boese", "llm_model": ""}).status_code == 400
 
 
@@ -218,3 +218,18 @@ def test_logo_replace_changes_url_and_wins_over_remove(client, admin, settings):
     assert client.get(f"/brand/logo?v={second}").content == other
     _post_step(client, 2, {"brand_color": "#123456", "remove_logo": "yes"})
     assert "/brand/logo" not in client.get("/").text
+
+
+def test_llm_key_must_match_provider(client, admin, settings):
+    _login(client)
+    gemini = {"llm_model": "gemini-3.5-flash", "llm_api_key": "AIzaTestSchluessel"}
+    r = _post_step(client, 3, {"llm_provider": "anthropic", "llm_base_url": "", **gemini})
+    assert r.status_code == 400 and "nicht von Anthropic" in r.text
+    r = _post_step(client, 3, {"llm_provider": "openai_compatible", "llm_base_url": "", **gemini})
+    assert r.status_code == 400 and "Adresse" in r.text
+    ok = _post_step(client, 3, {"llm_provider": "openai_compatible",
+                                "llm_base_url": "https://generativelanguage.googleapis.com/v1beta/openai", **gemini})
+    assert ok.status_code == 303 and settings.llm_provider == "openai_compatible"
+    r = _post_step(client, 3, {"llm_provider": "openai_compatible", "llm_model": "x",
+                               "llm_base_url": "https://example.org/v1", "llm_api_key": "sk-ant-abc"})
+    assert r.status_code == 400

@@ -783,7 +783,17 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                 llm_url = text("llm_base_url").strip()
                 if llm_url and not llm_url.startswith(("http://", "https://")):
                     raise ValueError("Adresse des Sprachmodells muss mit http:// oder https:// beginnen")
-                updates = {"llm_provider": text("llm_provider"), "llm_model": text("llm_model"),
+                provider = text("llm_provider")
+                if provider in ("ollama", "openai_compatible") and not llm_url:
+                    raise ValueError("Für diesen Anbieter bitte die Adresse eintragen, "
+                                     "z. B. https://generativelanguage.googleapis.com/v1beta/openai für Gemini")
+                key = text("llm_api_key") or settings.llm_api_key.get_secret_value()
+                if provider == "anthropic" and key and not key.startswith("sk-ant-"):
+                    raise ValueError("Dieser Schlüssel stammt nicht von Anthropic. Für Gemini, OpenAI oder eine "
+                                     "Hochschul-KI bitte „Hochschul-KI oder kompatibler Dienst“ wählen.")
+                if provider == "openai_compatible" and key.startswith("sk-ant-"):
+                    raise ValueError("Das ist ein Anthropic-Schlüssel. Bitte „Claude (Anthropic)“ wählen.")
+                updates = {"llm_provider": provider, "llm_model": text("llm_model"),
                            "llm_base_url": llm_url}
                 if text("llm_api_key"):
                     updates["llm_api_key"] = text("llm_api_key")
