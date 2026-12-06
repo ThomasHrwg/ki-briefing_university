@@ -1,0 +1,9 @@
+{
+  "name": "KI-Briefing",
+  "short_name": "KI-Briefing",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#1a56b8",
+  "icons": []
+}

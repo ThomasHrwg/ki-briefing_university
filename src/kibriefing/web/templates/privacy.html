@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t('privacy') }}</h1>
+<p class="alert alert-error">Vorlage: Die Hochschule muss diesen Text an ihre Situation anpassen und von ihrer bzw. ihrem Datenschutzbeauftragten prüfen lassen.</p>
+<h2>Verantwortliche Stelle</h2>
+<p>{{ institution }}. Kontaktdaten der verantwortlichen Stelle und der bzw. des Datenschutzbeauftragten: bitte ergänzen.</p>
+<h2>Welche Daten wir verarbeiten</h2>
+<ul>
+  <li>E-Mail-Adresse, Sprache, gewählte Themenbereiche, Häufigkeit und Uhrzeit</li>
+  <li>Ihre Bewertungen (Daumen hoch/runter), gemerkte Meldungen und ausgeschlossene Quellen</li>
+  <li>Welche Meldungen Ihnen zugestellt wurden, damit Sie keine Meldung doppelt erhalten</li>
+  <li>Ein technisch notwendiges Sitzungs-Cookie zum Schutz der Formulare (CSRF-Schutz)</li>
+</ul>
+<p>Wir speichern keine IP-Adressen und werten nicht aus, ob oder wann Sie E-Mails öffnen oder Links anklicken. Für den Schutz vor Missbrauch wird ein nicht umkehrbarer, verschlüsselter Kurzwert gebildet und nach spätestens 24 Stunden gelöscht.</p>
+<h2>Zweck und Rechtsgrundlage</h2>
+<p>Versand des KI-Briefings auf Grundlage Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Die Einwilligung können Sie jederzeit über den Link in jeder E-Mail widerrufen.</p>
+<h2>Speicherdauer</h2>
+<p>Bis zum Widerruf. Nicht bestätigte Anmeldungen werden nach {{ 7 }} Tagen automatisch gelöscht.</p>
+<h2>Empfänger</h2>
+<p>Die Daten bleiben auf Servern der Hochschule. Wird für die Aufbereitung der Meldungen ein externes Sprachmodell genutzt, erhält es ausschließlich Inhalte aus öffentlichen Quellen, niemals Daten über Sie.</p>
+<h2>Ihre Rechte</h2>
+<p>Auskunft und Datenübertragbarkeit (Download über Ihre Einstellungen), Berichtigung, Löschung (Abmelden löscht alle Daten sofort), Einschränkung, Widerspruch sowie Beschwerde bei einer Datenschutzaufsichtsbehörde.</p>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t('manage') }}</h1>
+<p>{{ sub.email }}</p>
+<form method="post" action="/m/{{ token }}" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% set selected_areas = sub.areas %}{% set cur_lang = sub.language %}{% set cur_freq = sub.frequency %}{% set cur_hour = sub.send_hour %}
+  {% include "_prefs.html" %}
+  <fieldset>
+    <legend>{{ t('exclude_sources') }}</legend>
+    {% for src in sources %}
+    <label class="check"><input type="checkbox" name="exclude" value="{{ src.id }}" {% if src.id in excluded %}checked{% endif %}> {{ src.name }}</label>
+    {% endfor %}
+  </fieldset>
+  <button type="submit">{{ t('save') }}</button>
+</form>
+
+<section>
+  <h2>{{ t('archive') }}</h2>
+  <form method="get" action="/m/{{ token }}" class="search">
+    <input type="search" name="q" value="{{ q }}" maxlength="100" aria-label="{{ t('search') }}">
+    <button type="submit">{{ t('search') }}</button>
+  </form>
+  {% for s in results %}{% include "_story.html" %}{% endfor %}
+</section>
+
+{% if bookmarks %}
+<section>
+  <h2>{{ t('bookmarks') }}</h2>
+  {% for s in bookmarks %}{% include "_story.html" %}{% endfor %}
+</section>
+{% endif %}
+
+{% if delivered %}
+<section>
+  <h2>{{ t('title') }}</h2>
+  {% for s in delivered %}{% include "_story.html" %}{% endfor %}
+</section>
+{% endif %}
+
+<section class="danger">
+  <p><a href="/m/{{ token }}/export">{{ t('export') }}</a></p>
+  <form method="post" action="/m/{{ token }}/delete">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="danger">{{ t('unsubscribe') }}</button>
+  </form>
+</section>
+{% endblock %}

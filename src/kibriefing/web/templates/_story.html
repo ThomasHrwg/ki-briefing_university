@@ -1,0 +1,24 @@
+<article class="story">
+  <h3>{{ s.headline }}</h3>
+  <p class="meta">
+    <span class="rel rel-{{ s.relevance }}">{{ t('relevance')[s.relevance] }}</span>
+    {% if s.confirmed %}<span class="badge ok">{{ t('confirmed_label') }}</span>
+    {% else %}<span class="badge warn" title="{{ t('unconfirmed_hint') }}" tabindex="0">{{ t('unconfirmed') }}</span>{% endif %}
+    {% if s.preprint_only %}<span class="badge" title="{{ t('preprint_hint') }}" tabindex="0">Preprint</span>{% endif %}
+    {% for a in s.areas %}<span class="tag">{{ area_labels[a] }}</span>{% endfor %}
+  </p>
+  <p>{{ s.summary }}</p>
+  <p><strong>{{ t('impact') }}</strong> {{ s.impact }}</p>
+  <p class="sources">{{ t('sources') }}:
+    {% for i in s.items %}<a href="{{ i.url }}" rel="noopener noreferrer nofollow" target="_blank">{{ i.source.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+  </p>
+  {% if s.ai_generated %}<p class="ai">{{ t('ai_notice') }}</p>{% endif %}
+  {% if token %}
+  <form method="post" action="/m/{{ token }}/story/{{ s.id }}" class="actions">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button name="action" value="up" aria-label="{{ t('useful') }}">👍</button>
+    <button name="action" value="down" aria-label="{{ t('not_useful') }}">👎</button>
+    <button name="action" value="bookmark">{{ t('bookmark') }}</button>
+  </form>
+  {% endif %}
+</article>

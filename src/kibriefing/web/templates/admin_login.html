@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Redaktion</h1>
+<form method="post" action="/admin/login" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Benutzername <input name="username" required autocomplete="username" maxlength="120"></label>
+  <label>Passwort <input type="password" name="password" required autocomplete="current-password"></label>
+  <button type="submit">Anmelden</button>
+</form>
+{% endblock %}

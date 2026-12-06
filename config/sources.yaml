@@ -1,0 +1,93 @@
+# Kuratierte Start-Quellenliste. Hochschulen können Quellen abschalten oder eigene ergänzen.
+# Verbesserungen bitte per Pull Request zurückspielen, damit alle Hochschulen profitieren.
+#
+# kind: rss  -> url ist ein RSS/Atom-Feed
+# kind: html -> url ist eine News-Liste; selectors beschreibt die Struktur (CSS-Selektoren)
+# category: offiziell | netzwerk | wissenschaft | preprint | fachmedium
+# areas: leitung, lehre, studierende, recht, it_datenschutz, didaktik, forschung_transfer
+#
+# status: "ungeprüft" heißt, Adresse/Selektoren sind noch nicht live verifiziert.
+#         Das Tool prüft jede Quelle beim Einrichten (`kibriefing check-sources`).
+
+sources:
+  - key: eu-digital-strategy-ai
+    name: EU-Kommission – KI-Politik und AI Office
+    url: https://digital-strategy.ec.europa.eu/en/news
+    kind: html
+    category: offiziell
+    language: en
+    areas: [leitung, recht, it_datenschutz]
+    selectors: {item: "article", title: "h3, h2", link: "a", date: "time"}
+    status: ungeprüft
+
+  - key: bmftr-ki
+    name: BMFTR – Künstliche Intelligenz
+    url: https://www.bmftr.bund.de/KI
+    kind: html
+    category: offiziell
+    areas: [leitung, forschung_transfer]
+    selectors: {item: ".teaser", title: "h2, h3", link: "a"}
+    status: ungeprüft
+
+  - key: dsk
+    name: Datenschutzkonferenz (DSK)
+    url: https://www.datenschutzkonferenz-online.de/
+    kind: html
+    category: offiziell
+    areas: [it_datenschutz, recht]
+    selectors: {item: "li", title: "a", link: "a"}
+    status: ungeprüft
+
+  - key: hrk-presse
+    name: Hochschulrektorenkonferenz (HRK) – Pressemitteilungen
+    url: https://www.hrk.de/presse/pressemitteilungen/
+    kind: html
+    category: netzwerk
+    areas: [leitung, lehre, recht, forschung_transfer]
+    selectors: {item: ".news-list-item, article", title: "h2, h3", link: "a", date: "time, .date"}
+    status: ungeprüft
+
+  - key: hfd-news
+    name: Hochschulforum Digitalisierung
+    url: https://hochschulforumdigitalisierung.de/news/
+    kind: html
+    category: netzwerk
+    areas: [lehre, didaktik, leitung, studierende]
+    selectors: {item: "article", title: "h2, h3", link: "a", date: "time, .date"}
+    status: ungeprüft
+
+  - key: ki-campus-blog
+    name: KI-Campus (Stifterverband)
+    url: https://ki-campus.org/blog
+    kind: html
+    category: netzwerk
+    areas: [lehre, studierende, didaktik]
+    selectors: {item: "article, .views-row", title: "h2, h3", link: "a", date: "time"}
+    status: ungeprüft
+
+  - key: idw-ki
+    name: idw – Informationsdienst Wissenschaft
+    url: https://idw-online.de/de/rsssubscription
+    kind: rss
+    category: wissenschaft
+    areas: [forschung_transfer, leitung, lehre]
+    note: "RSS-Angebot bestätigt; konkrete Feed-URL für das Thema KI beim Einrichten eintragen, dann aktivieren."
+    enabled: false
+    status: ungeprüft
+
+  - key: arxiv-cs-cl
+    name: arXiv – Computation and Language (Preprints)
+    url: https://rss.arxiv.org/rss/cs.CL
+    kind: rss
+    category: preprint
+    language: en
+    areas: [forschung_transfer]
+    status: ungeprüft
+
+  - key: netzpolitik
+    name: netzpolitik.org
+    url: https://netzpolitik.org/feed/
+    kind: rss
+    category: fachmedium
+    areas: [recht, it_datenschutz]
+    status: ungeprüft

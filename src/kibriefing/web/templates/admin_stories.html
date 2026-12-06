@@ -1,0 +1,34 @@
+{% extends "admin_base.html" %}
+{% block admin %}
+<h1>Meldungen: {{ status }}</h1>
+{% if not stories %}<p>Keine Meldungen.</p>{% endif %}
+{% for s in stories %}
+<form method="post" action="/admin/story/{{ s.id }}" class="card story-edit">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p class="meta">
+    {% if s.confirmed %}<span class="badge ok">bestätigt ({{ s.source_names|length }} Quellen)</span>
+    {% else %}<span class="badge warn">unbestätigt (1 Quelle)</span>{% endif %}
+    {% if s.ai_generated %}<span class="badge">KI-Entwurf</span>{% else %}<span class="badge">ohne KI</span>{% endif %}
+  </p>
+  <label>Überschrift <input name="headline" value="{{ s.headline }}" maxlength="300" required></label>
+  <label>Kurzfassung <textarea name="summary" rows="3" maxlength="2000">{{ s.summary }}</textarea></label>
+  <label>Was heißt das für uns? <textarea name="impact" rows="3" maxlength="2000">{{ s.impact }}</textarea></label>
+  <label>Relevanz
+    <select name="relevance">
+      {% for r in ['hoch', 'mittel', 'niedrig'] %}<option value="{{ r }}" {% if r == s.relevance %}selected{% endif %}>{{ r }}</option>{% endfor %}
+    </select>
+  </label>
+  <fieldset><legend>Bereiche</legend>
+    {% for a in all_areas %}<label class="check"><input type="checkbox" name="areas" value="{{ a }}" {% if a in s.areas %}checked{% endif %}> {{ area_labels[a] }}</label>{% endfor %}
+  </fieldset>
+  <details><summary>Originalmeldungen ({{ s.items|length }})</summary>
+    <ul>{% for i in s.items %}<li><a href="{{ i.url }}" rel="noopener noreferrer nofollow" target="_blank">{{ i.source.name }}: {{ i.title }}</a><br><small>{{ i.summary }}</small></li>{% endfor %}</ul>
+  </details>
+  <div class="actions">
+    <button name="action" value="approve">Freigeben</button>
+    <button name="action" value="save" class="secondary">Speichern</button>
+    <button name="action" value="reject" class="danger" formnovalidate>Verwerfen</button>
+  </div>
+</form>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}{{ t('title') }} · {{ institution }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="{{ t('title') }}" href="/feed.xml">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">{{ t('title') }}</a>
+    <span class="inst">{{ institution }}</span>
+  </header>
+  <main>
+    {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
+    {% if message %}<p class="alert" role="status">{{ message }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <a href="/datenschutz?lang={{ lang }}">{{ t('privacy') }}</a> ·
+    <a href="/nutzungsbedingungen?lang={{ lang }}">{{ t('terms') }}</a> ·
+    <a href="/feed.xml">RSS</a>
+  </footer>
+</body>
+</html>

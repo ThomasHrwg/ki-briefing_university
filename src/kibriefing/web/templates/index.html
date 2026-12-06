@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t('register') }}</h1>
+<p class="lead">{{ t('tagline', institution=institution) }}</p>
+<p class="lang-switch"><a href="/?lang=de">Deutsch</a> · <a href="/?lang=en">English</a></p>
+<form method="post" action="/register" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>{{ t('email') }} <input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+  {% set selected_areas = [] %}{% set cur_lang = lang %}{% set cur_freq = 'daily' %}{% set cur_hour = 7 %}
+  {% include "_prefs.html" %}
+  <label class="check consent"><input type="checkbox" name="consent" value="yes" required> {{ t('consent') }}
+    (<a href="/datenschutz?lang={{ lang }}">{{ t('privacy') }}</a>)</label>
+  <button type="submit">{{ t('submit') }}</button>
+</form>
+{% endblock %}

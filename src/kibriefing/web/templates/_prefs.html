@@ -1,0 +1,25 @@
+<fieldset>
+  <legend>{{ t('areas') }}</legend>
+  {% for a in all_areas %}
+  <label class="check"><input type="checkbox" name="areas" value="{{ a }}" {% if a in selected_areas %}checked{% endif %}> {{ area_labels[a] }}</label>
+  {% endfor %}
+</fieldset>
+<div class="row">
+  <label>{{ t('language') }}
+    <select name="language">
+      <option value="de" {% if cur_lang == 'de' %}selected{% endif %}>Deutsch</option>
+      <option value="en" {% if cur_lang == 'en' %}selected{% endif %}>English</option>
+    </select>
+  </label>
+  <label>{{ t('frequency') }}
+    <select name="frequency">
+      <option value="daily" {% if cur_freq == 'daily' %}selected{% endif %}>{{ t('daily') }}</option>
+      <option value="weekly" {% if cur_freq == 'weekly' %}selected{% endif %}>{{ t('weekly') }}</option>
+    </select>
+  </label>
+  <label>{{ t('send_hour') }}
+    <select name="send_hour">
+      {% for h in range(5, 21) %}<option value="{{ h }}" {% if h == cur_hour %}selected{% endif %}>{{ '%02d' % h }}:00</option>{% endfor %}
+    </select>
+  </label>
+</div>

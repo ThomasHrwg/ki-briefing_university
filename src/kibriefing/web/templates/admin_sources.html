@@ -1,0 +1,31 @@
+{% extends "admin_base.html" %}
+{% block admin %}
+<h1>Quellen</h1>
+<table>
+  <thead><tr><th>Name</th><th>Art</th><th>Kategorie</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for src in sources %}
+  <tr>
+    <td><a href="{{ src.url }}" rel="noopener noreferrer nofollow" target="_blank">{{ src.name }}</a>{% if src.custom %} <span class="tag">eigene</span>{% endif %}</td>
+    <td>{{ src.kind }}</td><td>{{ src.category }}</td>
+    <td>{% if src.last_error %}<span class="badge warn" title="{{ src.last_error }}" tabindex="0">Fehler</span>{% elif src.last_ok_at %}<span class="badge ok">ok</span>{% else %}noch nicht abgerufen{% endif %}</td>
+    <td><form method="post" action="/admin/sources/{{ src.id }}/toggle"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="secondary">{% if src.enabled %}Abschalten{% else %}Einschalten{% endif %}</button></form></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Eigene Quelle ergänzen</h2>
+<form method="post" action="/admin/sources" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Name <input name="name" required maxlength="200"></label>
+  <label>Adresse (https://…) <input name="url" type="url" required maxlength="500"></label>
+  <div class="row">
+    <label>Art <select name="kind"><option value="rss">RSS/Atom-Feed</option><option value="html">News-Liste (HTML)</option></select></label>
+    <label>Kategorie <select name="category">{% for c in ['offiziell','netzwerk','wissenschaft','preprint','fachmedium'] %}<option>{{ c }}</option>{% endfor %}</select></label>
+  </div>
+  <fieldset><legend>Bereiche</legend>{% for a in all_areas %}<label class="check"><input type="checkbox" name="areas" value="{{ a }}"> {{ area_labels[a] }}</label>{% endfor %}</fieldset>
+  <label>Nur für HTML: CSS-Selektor je Meldung <input name="item_selector" maxlength="200" placeholder="article"></label>
+  <label>Nur für HTML: CSS-Selektor Titel <input name="title_selector" maxlength="200" placeholder="h2"></label>
+  <button type="submit">Quelle hinzufügen</button>
+</form>
+{% endblock %}

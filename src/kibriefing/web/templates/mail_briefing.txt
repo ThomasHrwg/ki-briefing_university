@@ -1,0 +1,15 @@
+{{ t('title') }} · {{ institution }}
+{% for s in stories %}
+== {{ s.headline }} ==
+{{ t('relevance')[s.relevance] }}{% if not s.confirmed %} · {{ t('unconfirmed') }}{% endif %} · {% for a in s.areas %}{{ areas[a] }}{% if not loop.last %}, {% endif %}{% endfor %}
+
+{{ s.summary }}
+
+{{ t('impact') }} {{ s.impact }}
+
+{{ t('sources') }}:
+{% for i in s.items %}- {{ i.source.name }}: {{ i.url }}
+{% endfor %}{% if s.ai_generated %}{{ t('ai_notice') }}
+{% endif %}{% endfor %}
+--
+{{ t('mail_footer', link=manage_url) }}

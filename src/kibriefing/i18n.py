@@ -1,0 +1,142 @@
+"""Einfache Übersetzungen für Deutsch und Englisch."""
+
+from __future__ import annotations
+
+AREA_LABELS = {
+    "de": {
+        "leitung": "Hochschulleitung",
+        "lehre": "Lehre",
+        "studierende": "Studierende",
+        "recht": "Verwaltung und Recht",
+        "it_datenschutz": "IT und Datenschutz",
+        "didaktik": "Didaktik und KI-Kompetenz",
+        "forschung_transfer": "Forschung und Transfer",
+    },
+    "en": {
+        "leitung": "University leadership",
+        "lehre": "Teaching",
+        "studierende": "Students",
+        "recht": "Administration and legal",
+        "it_datenschutz": "IT and data protection",
+        "didaktik": "Didactics and AI literacy",
+        "forschung_transfer": "Research and transfer",
+    },
+}
+
+TEXT = {
+    "de": {
+        "title": "KI-Briefing",
+        "tagline": "Das Wichtigste zu generativer KI für {institution}, kompakt und aus geprüften Quellen.",
+        "register": "Briefing abonnieren",
+        "email": "E-Mail-Adresse",
+        "areas": "Themenbereiche (Mehrfachauswahl möglich)",
+        "language": "Sprache",
+        "frequency": "Häufigkeit",
+        "daily": "Täglich (Werktage)",
+        "weekly": "Wöchentlich (montags)",
+        "send_hour": "Uhrzeit",
+        "consent": "Ich willige ein, dass meine E-Mail-Adresse und meine Einstellungen für den Versand des "
+        "Briefings gespeichert werden. Ich kann die Einwilligung jederzeit widerrufen.",
+        "privacy": "Datenschutz",
+        "terms": "Nutzungsbedingungen",
+        "submit": "Abonnieren",
+        "check_mail": "Fast geschafft. Falls die Adresse neu ist, haben wir dir eine E-Mail mit einem "
+        "Bestätigungslink geschickt. Der Link ist 48 Stunden gültig.",
+        "confirm_title": "Abonnement bestätigen",
+        "confirm_button": "Jetzt bestätigen",
+        "confirmed": "Danke! Dein Abonnement ist aktiv.",
+        "invalid_link": "Dieser Link ist ungültig oder abgelaufen.",
+        "manage": "Einstellungen",
+        "save": "Speichern",
+        "saved": "Gespeichert.",
+        "unsubscribe": "Abmelden und alle Daten löschen",
+        "deleted": "Du bist abgemeldet. Alle deine Daten wurden gelöscht.",
+        "export": "Meine Daten herunterladen",
+        "exclude_sources": "Diese Quellen möchte ich nicht mehr sehen",
+        "bookmarks": "Gemerkte Meldungen",
+        "archive": "Archiv durchsuchen",
+        "search": "Suchen",
+        "unconfirmed": "unbestätigt",
+        "unconfirmed_hint": "Bisher berichtet nur eine Quelle darüber. Das kann eine exklusive Meldung sein; "
+        "sie ist aber noch nicht von weiteren Quellen bestätigt.",
+        "preprint_hint": "Preprint: noch nicht begutachtete Forschung.",
+        "confirmed_label": "bestätigt",
+        "impact": "Was heißt das für uns?",
+        "sources": "Quellen",
+        "ai_notice": "Zusammenfassung mit KI erstellt und von der Redaktion geprüft.",
+        "relevance": {"hoch": "Relevanz hoch", "mittel": "Relevanz mittel", "niedrig": "Relevanz niedrig"},
+        "useful": "Hilfreich",
+        "not_useful": "Nicht hilfreich",
+        "bookmark": "Merken",
+        "error_form": "Bitte prüfe deine Eingaben.",
+        "error_rate": "Zu viele Versuche. Bitte später erneut versuchen.",
+        "mail_subject": "KI-Briefing {institution}: {count} neue Meldungen",
+        "mail_confirm_subject": "Bitte bestätige dein KI-Briefing-Abonnement",
+        "mail_confirm_body": "Hallo,\n\nbitte bestätige dein Abonnement des KI-Briefings über diesen Link:\n{link}\n\n"
+        "Der Link ist 48 Stunden gültig. Wenn du das nicht warst, ignoriere diese E-Mail einfach; "
+        "deine Adresse wird dann nach wenigen Tagen automatisch gelöscht.",
+        "mail_footer": "Einstellungen ändern oder abmelden: {link}",
+    },
+    "en": {
+        "title": "AI Briefing",
+        "tagline": "The essentials on generative AI for {institution}, concise and from verified sources.",
+        "register": "Subscribe to the briefing",
+        "email": "Email address",
+        "areas": "Topics (choose one or more)",
+        "language": "Language",
+        "frequency": "Frequency",
+        "daily": "Daily (weekdays)",
+        "weekly": "Weekly (Mondays)",
+        "send_hour": "Time of day",
+        "consent": "I consent to my email address and settings being stored to send me the briefing. "
+        "I can withdraw my consent at any time.",
+        "privacy": "Privacy",
+        "terms": "Terms of use",
+        "submit": "Subscribe",
+        "check_mail": "Almost done. If this address is new, we have sent you an email with a confirmation link. "
+        "The link is valid for 48 hours.",
+        "confirm_title": "Confirm subscription",
+        "confirm_button": "Confirm now",
+        "confirmed": "Thank you! Your subscription is active.",
+        "invalid_link": "This link is invalid or has expired.",
+        "manage": "Settings",
+        "save": "Save",
+        "saved": "Saved.",
+        "unsubscribe": "Unsubscribe and delete all data",
+        "deleted": "You are unsubscribed. All your data has been deleted.",
+        "export": "Download my data",
+        "exclude_sources": "I no longer want to see these sources",
+        "bookmarks": "Saved items",
+        "archive": "Search the archive",
+        "search": "Search",
+        "unconfirmed": "unconfirmed",
+        "unconfirmed_hint": "So far only one source reports this. It may be an exclusive, "
+        "but it has not yet been confirmed by other sources.",
+        "preprint_hint": "Preprint: research that has not yet been peer reviewed.",
+        "confirmed_label": "confirmed",
+        "impact": "What does this mean for us?",
+        "sources": "Sources",
+        "ai_notice": "Summary generated with AI and reviewed by the editorial team.",
+        "relevance": {"hoch": "High relevance", "mittel": "Medium relevance", "niedrig": "Low relevance"},
+        "useful": "Useful",
+        "not_useful": "Not useful",
+        "bookmark": "Save",
+        "error_form": "Please check your input.",
+        "error_rate": "Too many attempts. Please try again later.",
+        "mail_subject": "AI Briefing {institution}: {count} new items",
+        "mail_confirm_subject": "Please confirm your AI Briefing subscription",
+        "mail_confirm_body": "Hello,\n\nplease confirm your AI Briefing subscription using this link:\n{link}\n\n"
+        "The link is valid for 48 hours. If this wasn't you, simply ignore this email; "
+        "your address will be deleted automatically after a few days.",
+        "mail_footer": "Change settings or unsubscribe: {link}",
+    },
+}
+
+
+def lang_or_default(lang: str | None) -> str:
+    return lang if lang in TEXT else "de"
+
+
+def t(lang: str, key: str, **kwargs) -> str:
+    value = TEXT[lang_or_default(lang)][key]
+    return value.format(**kwargs) if kwargs and isinstance(value, str) else value

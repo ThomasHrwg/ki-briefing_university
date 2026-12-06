@@ -1,0 +1,30 @@
+/* Vorläufiges, schlichtes Design. Wird gemeinsam überarbeitet. */
+:root { --ink:#1d2330; --muted:#5b6475; --line:#e6e8ec; --bg:#f4f5f7; --accent:#1a56b8; --warn:#9a5b00; --ok:#1d7a3e; }
+* { box-sizing: border-box; }
+body { margin:0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+.top { display:flex; gap:12px; align-items:baseline; padding:14px 20px; background:#fff; border-bottom:1px solid var(--line); }
+.brand { font-weight:700; font-size:18px; color:var(--ink); text-decoration:none; }
+.inst { color:var(--muted); }
+main { max-width:760px; margin:0 auto; padding:20px; }
+footer { max-width:760px; margin:0 auto; padding:20px; color:var(--muted); font-size:14px; }
+a { color:var(--accent); }
+.card, .story { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin:16px 0; }
+label { display:block; margin:10px 0; }
+input[type=email], input[type=search], input[type=url], input:not([type]), input[type=password], select, textarea { width:100%; padding:8px 10px; border:1px solid #c9ced8; border-radius:6px; font:inherit; }
+.row { display:flex; gap:12px; flex-wrap:wrap; } .row label { flex:1 1 160px; }
+.check { display:flex; gap:8px; align-items:flex-start; } .check input { margin-top:5px; }
+fieldset { border:1px solid var(--line); border-radius:6px; margin:12px 0; }
+button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:9px 16px; font:inherit; cursor:pointer; }
+button.secondary { background:#e9edf5; color:var(--ink); } button.danger { background:#b42318; }
+.actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.alert { background:#eef4ff; border:1px solid #c7d7f5; padding:10px 14px; border-radius:6px; }
+.alert-error { background:#fff4ed; border-color:#f5c9a8; }
+.meta { font-size:13px; color:var(--muted); display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.badge, .tag, .rel { border-radius:999px; padding:1px 9px; font-size:12px; border:1px solid var(--line); background:#f7f8fa; }
+.badge.ok { color:var(--ok); border-color:#b6dfc3; } .badge.warn { color:var(--warn); border-color:#f0d29b; cursor:help; }
+.rel-hoch { background:#fde8e8; } .rel-mittel { background:#fff6db; } .rel-niedrig { background:#eef1f5; }
+.sources, .ai { font-size:13px; color:var(--muted); }
+.admin-nav { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+.inline { display:inline; }
+table { width:100%; border-collapse:collapse; background:#fff; } th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+.search { display:flex; gap:8px; } .danger { margin-top:28px; }

@@ -1,0 +1,70 @@
+# KI-Briefing für Hochschulen
+
+Ein Open-Source-Tool, das Hochschulen täglich ein kompaktes Briefing zu generativer KI liefert: aus kuratierten, verifizierten Quellen, aufbereitet für die eigene Institution und erst nach Freigabe durch eine Redaktion versendet. Es läuft lokal an der Hochschule oder auf dem eigenen Rechner.
+
+*English: An open-source daily briefing on generative AI for universities. Curated sources, editorial approval before sending, runs on-premises. The interface is available in German and English.*
+
+> **Status: Prototyp (v0.1).** Kernfunktionen laufen und sind getestet. Das Design wird gerade überarbeitet. Die Quellenliste ist noch nicht vollständig live geprüft (siehe unten).
+
+## Was es kann
+
+- **Quellen abrufen:** RSS/Atom-Feeds und News-Listen auf Webseiten, kuratierte Startliste plus eigene Quellen
+- **Bündeln und verifizieren:** Gleiche Meldungen aus mehreren Quellen werden zusammengefasst. Berichtet nur eine Quelle, ist die Meldung als „unbestätigt“ markiert (mit Erklärung beim Darüberfahren)
+- **KI-Aufbereitung:** Überschrift, Kurzfassung, „Was heißt das für uns?“, Relevanz und Bereiche. Sprachmodell wählbar: lokal (Ollama), OpenAI-kompatible API (z. B. EU-Anbieter) oder Anthropic. Ohne Sprachmodell funktioniert das Tool auch
+- **Redaktion (Human in the Loop):** Nichts geht hinaus, bevor es freigegeben ist
+- **Abonnements:** Selbstregistrierung mit Double-Opt-in, Bereiche mit Mehrfachauswahl, Sprache, Häufigkeit und Uhrzeit frei wählbar. Jede Meldung kommt pro Person nur einmal an
+- **Feedback:** Daumen hoch/runter personalisiert die Auswahl, Quellen lassen sich persönlich ausschließen, Meldungen merken, Archiv durchsuchen
+- **Datenschutz:** Kein Tracking, keine IP-Speicherung, Datenexport und Löschung per Klick
+- **Integrationen:** Offener RSS-Feed (`/feed.xml`) für Teams, Mattermost, Moodle und andere
+
+## Schnellstart auf dem eigenen Rechner
+
+1. [uv installieren](https://docs.astral.sh/uv/getting-started/installation/) (einmalig)
+2. Code als ZIP herunterladen und entpacken
+3. Doppelklick auf `start/start-mac.command` (macOS) bzw. `start/start-windows.bat` (Windows), unter Linux `start/start-mac-linux.sh`
+4. Beim ersten Start einen Redaktionszugang anlegen. Danach öffnet sich der Browser
+
+## Zentraler Betrieb an der Hochschule
+
+```bash
+cp .env.example .env          # Werte anpassen (Name, Adresse, Mailserver, Sprachmodell)
+docker compose up -d --build
+docker compose exec kibriefing kibriefing add-admin redaktion
+docker compose exec kibriefing kibriefing check-sources
+```
+
+Davor gehört der Reverse Proxy der Hochschule mit HTTPS. Trage dessen IP in `KIB_TRUSTED_PROXIES` ein.
+
+## Befehle
+
+| Befehl | Zweck |
+| --- | --- |
+| `kibriefing init` | Datenbank anlegen, Quellen übernehmen, Redaktionszugang anlegen |
+| `kibriefing run` | Web-Oberfläche und Zeitsteuerung starten |
+| `kibriefing check-sources` | Alle Quellen testweise abrufen und Fehler zeigen |
+| `kibriefing fetch` | Quellen jetzt abrufen und Entwürfe erzeugen |
+| `kibriefing deliver` | Fällige Briefings jetzt versenden |
+| `kibriefing add-admin NAME` | Redaktionszugang anlegen oder Passwort ändern |
+
+Zeitplan im Betrieb: Abruf alle zwei Stunden von 5 bis 21 Uhr, Versand stündlich an Werktagen zur gewählten Uhrzeit.
+
+## Quellen
+
+Die Startliste steht in [`config/sources.yaml`](config/sources.yaml). Einträge mit `status: ungeprüft` sind noch nicht live verifiziert; Selektoren für HTML-Seiten müssen eventuell angepasst werden. Bitte nach der Installation `kibriefing check-sources` ausführen.
+
+Verbesserungen an der Quellenliste bitte per Pull Request zurückspielen, damit alle Hochschulen profitieren.
+
+## Sicherheit und Datenschutz
+
+Siehe [SECURITY.md](SECURITY.md) und die [Checkliste für die Abnahme](docs/abnahme-checkliste.md) durch Datenschutz und Justiziariat. Datenschutzerklärung und Nutzungsbedingungen liegen als Vorlagen bei und müssen von jeder Hochschule angepasst werden.
+
+## Entwicklung
+
+```bash
+uv venv && uv pip install --require-hashes -r requirements.txt && uv pip install --no-deps -e . && uv pip install pytest ruff bandit pip-audit
+pytest -q && ruff check src tests && bandit -q -c pyproject.toml -r src && pip-audit -r requirements.txt --disable-pip
+```
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).
