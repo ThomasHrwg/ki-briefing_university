@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -53,24 +54,71 @@ def _login(client):
                                        "password": "ein-sicheres-passwort"})
 
 
-def test_reject_all_needs_confirmation_and_csrf(client, admin, db):
+def test_bulk_approve_and_reject_selected(client, admin, db):
     src = make_source(db)
-    make_story(db, [src], title="Eins", status="neu")
-    make_story(db, [src], title="Zwei", status="neu")
-    keep = make_story(db, [src], title="Drei", status="freigegeben")
+    a = make_story(db, [src], title="Eins", status="neu")
+    b = make_story(db, [src], title="Zwei", status="neu")
+    c = make_story(db, [src], title="Drei", status="neu")
+    done = make_story(db, [src], title="Vier", status="verworfen")
+    placeholder = make_story(db, [src], title="Fuenf", status="neu")  # ohne KI, unbearbeitet
+    a.ai_generated = b.ai_generated = done.ai_generated = True
+    db.commit()
     _login(client)
     page = client.get("/admin")
-    assert "Alle verwerfen" in page.text
+    assert "Ausgewählte freigeben" in page.text and 'form="bulk"' in page.text
     csrf = csrf_from(page.text)
-    assert client.post("/admin/reject-all", data={"csrf": "x", "confirm": "ja"}).status_code == 403
-    assert client.post("/admin/reject-all", data={"csrf": csrf}).status_code == 400
-    r = client.post("/admin/reject-all", data={"csrf": csrf, "confirm": "ja"}, follow_redirects=False)
-    assert r.status_code == 303
+    assert client.post("/admin/bulk", data={"csrf": "x", "action": "approve", "ids": [a.id]}).status_code == 403
+    assert client.post("/admin/bulk", data={"csrf": csrf, "action": "loeschen", "ids": [a.id]}).status_code == 400
+    ids = [str(a.id), str(b.id), str(done.id), str(placeholder.id), "1 OR 1=1", "²"]
+    r = client.post("/admin/bulk", data={"csrf": csrf, "action": "approve", "ids": ids}, follow_redirects=False)
+    assert r.status_code == 303 and "skipped=1" in r.headers["location"]
+    assert "ohne KI-Aufbereitung" in client.get(r.headers["location"]).text
+    client.post("/admin/bulk", data={"csrf": csrf, "action": "reject", "ids": [str(c.id)]})
     db.expire_all()
-    assert {s.status for s in db.scalars(select(Story)) if s.id != keep.id} == {"verworfen"}
-    assert db.get(Story, keep.id).status == "freigegeben"
+    assert [db.get(Story, x.id).status for x in (a, b, c, done)] == ["freigegeben", "freigegeben", "verworfen",
+                                                                      "verworfen"]
+    assert db.get(Story, a.id).reviewed_by == "redaktion"
+    assert db.get(Story, placeholder.id).status == "neu"
 
 
-def test_reject_all_requires_login(client):
-    r = client.post("/admin/reject-all", data={"csrf": "x", "confirm": "ja"}, follow_redirects=False)
+def test_bulk_requires_login(client):
+    r = client.post("/admin/bulk", data={"csrf": "x", "action": "approve", "ids": ["1"]}, follow_redirects=False)
     assert r.status_code in (303, 401, 403)
+
+
+class _FakeLLM:
+    def complete_json(self, system, user):
+        return json.dumps({"headline": "Hybride Lehrräume: zehn Antworten",
+                           "summary": "Deutsche Kurzfassung des Artikels.",
+                           "impact": "Wichtig für die Raumplanung.", "summary_easy": "Ein Text über Räume.",
+                           "relevance": "mittel", "areas": ["lehre"]})
+
+
+def test_pipeline_redrafts_open_stories_without_ai(db, settings, monkeypatch):
+    import kibriefing.jobs as jobs
+
+    src = make_source(db)
+    plain = make_story(db, [src], title="The Design of Hybrid Teaching", status="neu")
+    edited = make_story(db, [src], title="Schon bearbeitet", status="neu")
+    edited.edited = True
+    approved = make_story(db, [src], title="Schon freigegeben", status="freigegeben")
+    db.commit()
+    monkeypatch.setattr(jobs, "ingest_all", lambda *_: 0)
+    monkeypatch.setattr(jobs, "make_client", lambda *_: _FakeLLM())
+    jobs.run_pipeline(db, settings)
+    db.expire_all()
+    assert db.get(Story, plain.id).headline == "Hybride Lehrräume: zehn Antworten"
+    assert db.get(Story, plain.id).ai_generated
+    assert db.get(Story, edited.id).headline == "Schon bearbeitet"
+    assert db.get(Story, approved.id).headline == "Schon freigegeben"
+
+
+def test_single_save_marks_story_as_edited(client, admin, db):
+    src = make_source(db)
+    s = make_story(db, [src], title="Eins", status="neu")
+    _login(client)
+    csrf = csrf_from(client.get("/admin").text)
+    client.post(f"/admin/story/{s.id}", data={"csrf": csrf, "action": "save", "headline": "Neu", "relevance": "hoch",
+                                              "areas": ["lehre"]})
+    db.expire_all()
+    assert db.get(Story, s.id).edited

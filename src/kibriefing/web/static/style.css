@@ -201,3 +201,9 @@ input.color { width:4rem; height:2.75rem; padding:.2rem; }
 .done-card .actions { justify-content:center; }
 .admin-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
 button[disabled] { opacity:.6; cursor:progress; }
+/* Sammelfreigabe */
+.bulk { position:sticky; top:.5rem; z-index:5; display:flex; flex-wrap:wrap; gap:.6rem 1.2rem; align-items:center; }
+.bulk .actions { margin:0; }
+.bulk p { flex-basis:100%; margin:0; }
+.story-edit .pick { font-weight:600; }
+.muted { color:var(--muted); }

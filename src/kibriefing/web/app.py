@@ -509,7 +509,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         return RedirectResponse("/admin/login", 303)
 
     @app.get("/admin", response_class=HTMLResponse)
-    def admin_home(request: Request, status: str = "neu", admin: AdminUser = Depends(require_admin),
+    def admin_home(request: Request, status: str = "neu", skipped: int = 0, admin: AdminUser = Depends(require_admin),
                    db: Session = Depends(get_db)):
         if status not in ("neu", "freigegeben", "verworfen"):
             status = "neu"
@@ -519,7 +519,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         from kibriefing.jobs import LAST_RUN
 
         return render(request, "admin_stories.html", settings.default_language, admin=admin, stories=stories,
-                      status=status, last_run=LAST_RUN)
+                      status=status, last_run=LAST_RUN, skipped=max(0, min(skipped, 500)))
 
     @app.post("/admin/fetch")
     def admin_fetch(request: Request, csrf: str = Form(""), admin: AdminUser = Depends(require_admin)):
@@ -532,20 +532,30 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             threading.Thread(target=run_pipeline_exclusive, args=(session_factory, settings), daemon=True).start()
         return RedirectResponse("/admin?status=neu", 303)
 
-    @app.post("/admin/reject-all")
-    def admin_reject_all(request: Request, csrf: str = Form(""), confirm: str = Form(""),
-                         admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
-        """Verwirft alle offenen Meldungen (z. B. nach dem ersten Abruf). Bleiben unter "Verworfen" erhalten."""
+    @app.post("/admin/bulk")
+    def admin_bulk(request: Request, csrf: str = Form(""), action: str = Form(""),
+                   ids: list[str] = Form(default_factory=list),
+                   admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+        """Ausgewählte offene Meldungen gemeinsam freigeben oder verwerfen (Auswahl = Redaktionsentscheidung)."""
         require_csrf(request, csrf)
-        if confirm != "ja":
-            raise HTTPException(status_code=400, detail="Bitte das Kästchen zur Bestätigung ankreuzen")
+        if action not in ("approve", "reject"):
+            raise HTTPException(status_code=400)
+        story_ids = {int(i) for i in ids[:500] if i.isascii() and i.isdigit() and len(i) < 12}
+        if not story_ids:
+            return RedirectResponse("/admin?status=neu", 303)
         now = utcnow()
-        for story in db.scalars(select(Story).where(Story.status == "neu")):
-            story.status = "verworfen"
+        skipped = 0
+        for story in db.scalars(select(Story).where(Story.status == "neu", Story.id.in_(story_ids))):
+            # Entwürfe ohne KI und ohne Bearbeitung enthalten Platzhalter ("Noch nicht bewertet") -> einzeln prüfen
+            if action == "approve" and not (story.headline.strip() and story.areas
+                                            and (story.ai_generated or story.edited)):
+                skipped += 1
+                continue
+            story.status = "freigegeben" if action == "approve" else "verworfen"
             story.reviewed_by = admin.username
             story.reviewed_at = now
         db.commit()
-        return RedirectResponse("/admin?status=neu", 303)
+        return RedirectResponse(f"/admin?status=neu&skipped={skipped}" if skipped else "/admin?status=neu", 303)
 
     @app.post("/admin/story/{story_id}")
     def admin_story(
@@ -573,6 +583,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                                                                                                     "niedrig")):
             raise HTTPException(status_code=400, detail="Überschrift, Relevanz und mindestens ein Bereich nötig")
         if action != "reject":
+            story.edited = True
             story.headline = headline.strip()[:300]
             story.summary = summary.strip()[:2000]
             story.impact = impact.strip()[:2000]

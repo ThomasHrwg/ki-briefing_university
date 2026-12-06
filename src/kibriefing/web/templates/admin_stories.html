@@ -12,21 +12,25 @@
 {% if status == 'neu' and last_run.running %}<p class="alert" role="status">Die Quellen werden gerade abgerufen. Das dauert ein bis zwei Minuten, danach die Seite neu laden.</p>
 {% elif status == 'neu' and last_run.result %}<p class="alert" role="status">Letzter Abruf: {{ last_run.result['items'] }} neue Meldungen, {{ last_run.result['stories'] }} neue Themen.</p>
 {% elif status == 'neu' and last_run.error %}<p class="alert alert-error" role="alert">Der letzte Abruf ist fehlgeschlagen ({{ last_run.error }}). Details stehen im Terminal.</p>{% endif %}
-{% if status == 'neu' and stories|length > 1 %}
-<details class="card bulk">
-  <summary>Alle {{ stories|length }} offenen Meldungen verwerfen …</summary>
-  <form method="post" action="/admin/reject-all">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <p>Sinnvoll nach dem ersten Abruf, wenn viele alte Meldungen hier stehen. Verworfene Meldungen bleiben unter „Verworfen“ und können dort noch freigegeben werden.</p>
-    <label><input type="checkbox" name="confirm" value="ja" required> Ja, alle offenen Meldungen verwerfen</label>
-    <button type="submit" class="secondary">Alle verwerfen</button>
-  </form>
-</details>
+{% if skipped %}<p class="alert" role="status">{{ skipped }} ausgewählte Meldung(en) habe ich nicht freigegeben: Sie sind noch ohne KI-Aufbereitung und unbearbeitet. Bitte einzeln prüfen und ergänzen.</p>{% endif %}
+{% if status == 'neu' and stories %}
+<form method="post" action="/admin/bulk" id="bulk" class="card bulk">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label class="check"><input type="checkbox" id="pick-all" hidden> <span id="pick-all-label" hidden>Alle auswählen</span></label>
+  <span class="muted">Mehrere Meldungen auf einmal: unten bei jeder Meldung „Auswählen“ ankreuzen.</span>
+  <div class="actions">
+    <button name="action" value="approve">Ausgewählte freigeben</button>
+    <button name="action" value="reject" class="danger">Ausgewählte verwerfen</button>
+  </div>
+  <p class="muted"><small>Freigegebene Meldungen gehen mit dem nächsten Briefing raus. Verworfene bleiben unter „Verworfen“ und können dort noch freigegeben werden.</small></p>
+</form>
+<script src="/static/admin.js" defer></script>
 {% endif %}
 {% if not stories %}<p>Keine Meldungen.{% if status == 'neu' %} Mit „Jetzt abrufen“ holen Sie die neuesten Meldungen sofort.{% endif %}</p>{% endif %}
 {% for s in stories %}
 <form method="post" action="/admin/story/{{ s.id }}" class="card story-edit">
   <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if status == 'neu' %}<label class="check pick"><input type="checkbox" name="ids" value="{{ s.id }}" form="bulk"> Auswählen</label>{% endif %}
   <p class="meta">
     {% include "_tags.html" %}
     <span class="tag">{{ s.source_names|length }} {{ 'Quelle' if s.source_names|length == 1 else 'Quellen' }}</span>

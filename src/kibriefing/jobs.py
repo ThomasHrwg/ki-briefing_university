@@ -19,6 +19,9 @@ from kibriefing.security.auth import purge_rate_events
 log = logging.getLogger(__name__)
 
 
+MAX_REDRAFT_PER_RUN = 40
+
+
 def run_pipeline(db: Session, settings: Settings) -> dict:
     """Abruf -> Bündeln -> KI-Entwurf für neue Stories. Versand passiert erst nach Freigabe."""
     new_items = ingest_all(db, settings)
@@ -29,6 +32,19 @@ def run_pipeline(db: Session, settings: Settings) -> dict:
         draft_story(story, settings, client)
         drafted += 1
         db.commit()
+    if client is not None:
+        # Offene Entwürfe ohne KI (z. B. vor Einrichtung des Sprachmodells) nachträglich aufbereiten,
+        # aber nie, was die Redaktion schon bearbeitet hat. Begrenzt, um Kosten planbar zu halten.
+        pending = db.scalars(
+            select(Story)
+            .where(Story.status == "neu", Story.ai_generated.is_(False), Story.edited.is_(False))
+            .order_by(Story.created_at.desc())
+            .limit(MAX_REDRAFT_PER_RUN)
+        ).all()
+        for story in pending:
+            draft_story(story, settings, client)
+            drafted += 1
+            db.commit()
     log.info("Pipeline: %s neue Meldungen, %s neue Stories, %s Entwürfe", new_items, new_stories, drafted)
     return {"items": new_items, "stories": new_stories, "drafted": drafted}
 

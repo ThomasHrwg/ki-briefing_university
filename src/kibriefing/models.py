@@ -100,6 +100,8 @@ class Story(Base):
     areas: Mapped[list[str]] = mapped_column(JSON, default=list)
     language: Mapped[str] = mapped_column(String(5), default="de")
     ai_generated: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Von der Redaktion bearbeitet: wird nie automatisch neu entworfen
+    edited: Mapped[bool] = mapped_column(Boolean, default=False)
     # Redaktionsstatus: neu -> freigegeben | verworfen
     status: Mapped[str] = mapped_column(String(12), default="neu")
     reviewed_by: Mapped[str | None] = mapped_column(String(120))
