@@ -38,7 +38,7 @@
   <label>Hausfarbe{{ lock('brand_color') }} <input type="color" name="brand_color" value="{{ s.brand_color }}" class="color" {{ dis('brand_color') }}></label>
   <p class="hint-text">Zu helle Farben dunkelt das Tool automatisch ab, damit Texte lesbar bleiben.</p>
   <label>Logo (PNG oder JPEG, höchstens 300 KB){{ lock('logo_file') }} <input type="file" name="logo" accept="image/png,image/jpeg" {{ dis('logo_file') }}></label>
-  {% if has_logo %}<p><img class="logo-preview" src="/brand/logo" alt="Aktuelles Logo"></p>
+  {% if has_logo %}<p><img class="logo-preview" src="/brand/logo?v={{ brand_v }}" alt="Aktuelles Logo"></p>
   <label class="check"><input type="checkbox" name="remove_logo" value="yes"> Logo entfernen</label>{% endif %}
   <button type="submit">Speichern und weiter</button>
 </form>

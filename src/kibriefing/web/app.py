@@ -28,6 +28,7 @@ from kibriefing.branding import (
     MAX_LOGO_BYTES,
     RELEVANCE_EMOJI,
     brand_css,
+    brand_version,
     logo_type,
     make_brand,
     normalize_color,
@@ -155,6 +156,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             "institution": settings.institution_name,
             "csrf": csrf_token(request.session),
             "has_logo": make_brand(settings.brand_color, settings.logo_file).has_logo,
+            "brand_v": brand_version(settings.brand_color, settings.logo_file),
             "setup_done": settings.setup_done,
             "rel_emoji": RELEVANCE_EMOJI,
             "area_emoji": AREA_EMOJI,
@@ -762,9 +764,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                 if normalize_color(color) != color:
                     raise ValueError("Farbe bitte als Hex-Wert, z. B. #1a56b8")
                 updates["brand_color"] = color
-                if text("remove_logo") == "yes":
-                    updates["logo_file"] = ""
-                elif logo is not None and logo.filename:
+                # Neues Logo hat Vorrang vor "Logo entfernen" (beides angekreuzt = austauschen)
+                if logo is not None and logo.filename:
                     data = await logo.read(MAX_LOGO_BYTES + 1)
                     mime = logo_type(data)
                     if len(data) > MAX_LOGO_BYTES or mime is None:
@@ -772,6 +773,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                     target = settings.data_dir / ("logo.png" if mime == "image/png" else "logo.jpg")
                     target.write_bytes(data)
                     updates["logo_file"] = str(target)
+                elif text("remove_logo") == "yes":
+                    updates["logo_file"] = ""
             elif step == 3:
                 if text("llm_provider") not in ("none", "ollama", "openai_compatible", "anthropic"):
                     raise ValueError("Unbekannter Anbieter")

@@ -22,6 +22,7 @@ from kibriefing.branding import (
     RELEVANCE_COLORS,
     RELEVANCE_EMOJI,
     UNCONFIRMED_COLORS,
+    brand_version,
     make_brand,
 )
 from kibriefing.config import Settings
@@ -104,7 +105,8 @@ def render_briefing(settings: Settings, sub: Subscriber, stories: list[Story]) -
         "emojis": sub.emojis,
         "layout": sub.layout,
         "brand": brand,
-        "logo_url": f"{settings.base_url}/brand/logo" if brand.has_logo else None,
+        "logo_url": (f"{settings.base_url}/brand/logo?v={brand_version(settings.brand_color, settings.logo_file)}"
+                     if brand.has_logo else None),
         "date_label": local_now.strftime("%d.%m.%Y") if lang == "de" else local_now.strftime("%d %b %Y"),
         "rel_colors": RELEVANCE_COLORS,
         "rel_emoji": RELEVANCE_EMOJI,

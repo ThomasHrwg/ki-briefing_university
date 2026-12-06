@@ -128,3 +128,18 @@ def brand_css(brand: Brand) -> str:
     # Nur geprüfte Hex-Werte, daher keine Injektion möglich.
     return (f":root{{--accent:{brand.primary};--accent-ink:{brand.ink};--accent-soft:{brand.soft};"
             f"--hero-bg:{brand.dark};}}\n")
+
+
+def brand_version(color: str, logo_file: str) -> str:
+    """Kurzer Fingerabdruck von Farbe und Logo. Hängt an den URLs, damit Browser Änderungen sofort sehen."""
+    import hashlib
+    from pathlib import Path
+
+    stamp = ""
+    if logo_file:
+        try:
+            st = Path(logo_file).stat()
+            stamp = f"{st.st_mtime_ns}:{st.st_size}"
+        except OSError:
+            stamp = "missing"
+    return hashlib.sha256(f"{color}|{logo_file}|{stamp}".encode()).hexdigest()[:10]

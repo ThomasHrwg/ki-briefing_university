@@ -197,3 +197,24 @@ def test_fetch_button_runs_pipeline_once(client, admin, monkeypatch):
         assert jobs.run_pipeline_exclusive(None, None) is False
     finally:
         jobs.PIPELINE_LOCK.release()
+
+
+def test_logo_replace_changes_url_and_wins_over_remove(client, admin, settings):
+    import re as _re
+    import time
+
+    _login(client)
+    _post_step(client, 2, {"brand_color": "#123456"}, files={"logo": ("a.png", PNG, "image/png")})
+    first = _re.search(r'src="/brand/logo\?v=(\w+)"', client.get("/").text).group(1)
+    time.sleep(0.01)
+    other = PNG + b"\x01" * 10
+    ok = _post_step(client, 2, {"brand_color": "#123456", "remove_logo": "yes"},
+                    files={"logo": ("b.png", other, "image/png")})
+    assert ok.status_code == 303
+    page = client.get("/").text
+    second = _re.search(r'src="/brand/logo\?v=(\w+)"', page).group(1)
+    assert first != second
+    assert f'href="/brand.css?v={second}"' in page
+    assert client.get(f"/brand/logo?v={second}").content == other
+    _post_step(client, 2, {"brand_color": "#123456", "remove_logo": "yes"})
+    assert "/brand/logo" not in client.get("/").text
