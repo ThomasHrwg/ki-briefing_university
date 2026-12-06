@@ -12,6 +12,7 @@
 {% if status == 'neu' and last_run.running %}<p class="alert" role="status">Die Quellen werden gerade abgerufen. Das dauert ein bis zwei Minuten, danach die Seite neu laden.</p>
 {% elif status == 'neu' and last_run.result %}<p class="alert" role="status">Letzter Abruf: {{ last_run.result['items'] }} neue Meldungen, {{ last_run.result['stories'] }} neue Themen.</p>
 {% elif status == 'neu' and last_run.error %}<p class="alert alert-error" role="alert">Der letzte Abruf ist fehlgeschlagen ({{ last_run.error }}). Details stehen im Terminal.</p>{% endif %}
+{% if in_progress %}<p class="alert" role="status">{{ in_progress }} neue Meldung(en) werden gerade aufbereitet und erscheinen in wenigen Minuten. Bitte dann die Seite neu laden.</p>{% endif %}
 {% if skipped %}<p class="alert" role="status">{{ skipped }} ausgewählte Meldung(en) habe ich nicht freigegeben: Sie sind noch ohne KI-Aufbereitung und unbearbeitet. Bitte einzeln prüfen und ergänzen.</p>{% endif %}
 {% if status == 'neu' and stories %}
 <form method="post" action="/admin/bulk" id="bulk" class="card bulk">

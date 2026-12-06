@@ -19,7 +19,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -526,12 +526,17 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         if status not in ("neu", "freigegeben", "verworfen"):
             status = "neu"
         stories = list(db.scalars(
-            select(Story).where(Story.status == status).order_by(Story.created_at.desc()).limit(100)
+            select(Story).where(Story.status == status, Story.headline != "")
+            .order_by(Story.created_at.desc()).limit(100)
         ))
+        # Neue Meldungen ohne Entwurf werden gerade aufbereitet und erst danach angezeigt
+        in_progress = db.scalar(
+            select(func.count()).select_from(Story).where(Story.status == "neu", Story.headline == "")
+        ) if status == "neu" else 0
         from kibriefing.jobs import LAST_RUN
 
         return render(request, "admin_stories.html", settings.default_language, admin=admin, stories=stories,
-                      status=status, last_run=LAST_RUN, skipped=max(0, min(skipped, 500)))
+                      status=status, last_run=LAST_RUN, in_progress=in_progress, skipped=max(0, min(skipped, 500)))
 
     @app.post("/admin/fetch")
     def admin_fetch(request: Request, csrf: str = Form(""), admin: AdminUser = Depends(require_admin)):

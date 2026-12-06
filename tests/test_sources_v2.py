@@ -126,3 +126,16 @@ def test_single_save_marks_story_as_edited(client, admin, db):
 
 def test_footer_links_to_editorial_area(client):
     assert 'href="/admin">Redaktion</a>' in client.get("/").text
+
+
+def test_admin_hides_stories_still_being_drafted(client, admin, db):
+    src = make_source(db)
+    ready = make_story(db, [src], title="Fertige Meldung", status="neu")
+    pending = make_story(db, [src], title="x", status="neu")
+    pending.headline = ""
+    db.commit()
+    _login(client)
+    page = client.get("/admin").text
+    assert "Fertige Meldung" in page and f"/admin/story/{pending.id}" not in page
+    assert "1 neue Meldung(en) werden gerade aufbereitet" in page
+    assert ready.id
