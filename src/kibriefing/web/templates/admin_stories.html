@@ -13,6 +13,7 @@
   <label>Überschrift <input name="headline" value="{{ s.headline }}" maxlength="300" required></label>
   <label>Kurzfassung <textarea name="summary" rows="3" maxlength="2000">{{ s.summary }}</textarea></label>
   <label>Was heißt das für uns? <textarea name="impact" rows="3" maxlength="2000">{{ s.impact }}</textarea></label>
+  <label>In einfacher Sprache <textarea name="summary_easy" rows="3" maxlength="2000">{{ s.summary_easy }}</textarea></label>
   <label>Relevanz
     <select name="relevance">
       {% for r in ['hoch', 'mittel', 'niedrig'] %}<option value="{{ r }}" {% if r == s.relevance %}selected{% endif %}>{{ r }}</option>{% endfor %}

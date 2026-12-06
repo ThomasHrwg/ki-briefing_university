@@ -4,6 +4,7 @@
   <label class="check"><input type="checkbox" name="areas" value="{{ a }}" {% if a in selected_areas %}checked{% endif %}> {{ area_labels[a] }}</label>
   {% endfor %}
 </fieldset>
+<label class="check"><input type="checkbox" name="easy_language" value="yes" {% if cur_easy %}checked{% endif %}> {{ t('easy_language') }}</label>
 <div class="row">
   <label>{{ t('language') }}
     <select name="language">

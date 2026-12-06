@@ -8,21 +8,34 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="alternate" type="application/rss+xml" title="{{ t('title') }}" href="/feed.xml">
+  <script src="/static/a11y.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">{{ t('skip') }}</a>
   <header class="top">
     <a class="brand" href="/">{{ t('title') }}</a>
     <span class="inst">{{ institution }}</span>
+    <div class="a11y-bar" role="group" hidden aria-label="{{ t('display') }}">
+      <button type="button" class="secondary" data-a11y="font-down" aria-label="{{ t('font_smaller') }}">A−</button>
+      <button type="button" class="secondary" data-a11y="font-reset" aria-label="{{ t('font_reset') }}">A</button>
+      <button type="button" class="secondary" data-a11y="font-up" aria-label="{{ t('font_larger') }}">A+</button>
+      <button type="button" class="secondary" data-a11y="contrast" aria-pressed="false">{{ t('contrast') }}</button>
+    </div>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
     {% if message %}<p class="alert" role="status">{{ message }}</p>{% endif %}
     {% block content %}{% endblock %}
   </main>
   <footer>
-    <a href="/datenschutz?lang={{ lang }}">{{ t('privacy') }}</a> ·
-    <a href="/nutzungsbedingungen?lang={{ lang }}">{{ t('terms') }}</a> ·
-    <a href="/feed.xml">RSS</a>
+    <nav aria-label="Footer">
+      <a href="/datenschutz?lang={{ lang }}">{{ t('privacy') }}</a> ·
+      <a href="/nutzungsbedingungen?lang={{ lang }}">{{ t('terms') }}</a> ·
+      <a href="/barrierefreiheit" lang="de">Barrierefreiheit</a> ·
+      <a href="/leichte-sprache" lang="de">{{ t('easy_read') }}</a> ·
+      <a href="/feed.xml">RSS</a>
+    </nav>
+    <p class="disclaimer">{{ t('disclaimer_short') }}</p>
   </footer>
 </body>
 </html>

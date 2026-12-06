@@ -4,25 +4,27 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;">
 <tr><td style="padding:24px 28px 8px;">
-  <div style="font-size:20px;font-weight:bold;">{{ t('title') }}</div>
-  <div style="font-size:14px;color:#5b6475;">{{ institution }}</div>
+  <h1 style="font-size:22px;font-weight:bold;margin:0;color:#1d2330;">{{ t('title') }}</h1>
+  <p style="font-size:15px;color:#4f586a;margin:2px 0 0;">{{ institution }}</p>
 </td></tr>
 {% for s in stories %}
 <tr><td style="padding:16px 28px;border-top:1px solid #e6e8ec;">
-  <div style="font-size:17px;font-weight:bold;margin-bottom:6px;">{{ s.headline }}</div>
-  <div style="font-size:12px;color:#5b6475;margin-bottom:8px;">
+  <h2 style="font-size:18px;line-height:1.3;font-weight:bold;margin:0 0 6px;color:#1d2330;">{{ s.headline }}</h2>
+  <p style="font-size:14px;color:#4f586a;margin:0 0 8px;">
     {{ t('relevance')[s.relevance] }}
-    {% if s.confirmed %} · {{ t('confirmed_label') }}{% else %} · <span title="{{ t('unconfirmed_hint') }}" style="color:#9a5b00;">{{ t('unconfirmed') }}</span>{% endif %}
+    {% if s.confirmed %} · {{ t('confirmed_label') }}{% else %} · <span style="color:#7a4800;">{{ t('unconfirmed') }}</span> ({{ t('unconfirmed_hint') }}){% endif %}
     · {% for a in s.areas %}{{ areas[a] }}{% if not loop.last %}, {% endif %}{% endfor %}
-  </div>
-  <p style="font-size:15px;line-height:1.5;margin:0 0 8px;">{{ s.summary }}</p>
-  <p style="font-size:15px;line-height:1.5;margin:0 0 8px;"><strong>{{ t('impact') }}</strong> {{ s.impact }}</p>
-  <p style="font-size:13px;margin:0;">{{ t('sources') }}:
+  </p>
+  {% if easy and s.summary_easy %}<p style="font-size:16px;line-height:1.6;margin:0 0 8px;padding:6px 10px;background:#f1f7ee;border-left:4px solid #17663a;"><strong>{{ t('easy_label') }}:</strong> {{ s.summary_easy }}</p>{% endif %}
+  <p style="font-size:16px;line-height:1.6;margin:0 0 8px;">{{ s.summary }}</p>
+  <p style="font-size:16px;line-height:1.6;margin:0 0 8px;"><strong>{{ t('impact') }}</strong> {{ s.impact }}</p>
+  <p style="font-size:14px;margin:0;">{{ t('sources') }}:
     {% for i in s.items %}<a href="{{ i.url }}" style="color:#1a56b8;">{{ i.source.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
-  {% if s.ai_generated %}<p style="font-size:12px;color:#5b6475;margin:6px 0 0;">{{ t('ai_notice') }}</p>{% endif %}
+  {% if s.ai_generated %}<p style="font-size:14px;color:#4f586a;margin:6px 0 0;">{{ t('ai_notice') }}</p>{% endif %}
 </td></tr>
 {% endfor %}
-<tr><td style="padding:16px 28px 24px;border-top:1px solid #e6e8ec;font-size:12px;color:#5b6475;">
+<tr><td style="padding:16px 28px 24px;border-top:1px solid #e6e8ec;font-size:14px;color:#4f586a;">
+  <p style="margin:0 0 8px;">{{ t('disclaimer_short') }}</p>
   <a href="{{ manage_url }}" style="color:#1a56b8;">{{ t('manage') }} · {{ t('unsubscribe') }}</a>
 </td></tr>
 </table></td></tr></table>

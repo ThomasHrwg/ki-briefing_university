@@ -27,6 +27,7 @@ class StoryDraft(BaseModel):
     headline: str = Field(min_length=3, max_length=200)
     summary: str = Field(min_length=10, max_length=800)
     impact: str = Field(min_length=10, max_length=800)
+    summary_easy: str = Field(default="", max_length=800)
     relevance: Literal["hoch", "mittel", "niedrig"]
     areas: list[str] = Field(min_length=1, max_length=len(AREAS))
 
@@ -45,10 +46,11 @@ DRAFT_SCHEMA = {
         "headline": {"type": "string"},
         "summary": {"type": "string"},
         "impact": {"type": "string"},
+        "summary_easy": {"type": "string"},
         "relevance": {"type": "string", "enum": ["hoch", "mittel", "niedrig"]},
         "areas": {"type": "array", "items": {"type": "string", "enum": list(AREAS)}},
     },
-    "required": ["headline", "summary", "impact", "relevance", "areas"],
+    "required": ["headline", "summary", "impact", "summary_easy", "relevance", "areas"],
     "additionalProperties": False,
 }
 
@@ -65,6 +67,8 @@ Antworte nur mit einem JSON-Objekt mit diesen Feldern:
 - headline: sachliche Überschrift, höchstens 120 Zeichen
 - summary: 2 bis 3 Sätze, was passiert ist
 - impact: 2 bis 3 Sätze, was das für diese Hochschule bedeutet
+- summary_easy: das Wichtigste in einfacher Sprache: kurze Sätze, bekannte Wörter,
+  Fachwörter erklären, höchstens 4 Sätze
 - relevance: "hoch", "mittel" oder "niedrig" für diese Hochschule
 - areas: passende Bereiche aus {areas}
 """
@@ -212,6 +216,7 @@ def draft_story(story: Story, settings: Settings, client: LLMClient | None) -> N
     story.headline = draft.headline
     story.summary = draft.summary
     story.impact = draft.impact
+    story.summary_easy = draft.summary_easy
     story.relevance = draft.relevance
     story.areas = draft.areas
     story.ai_generated = ai

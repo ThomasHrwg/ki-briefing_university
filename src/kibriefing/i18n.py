@@ -26,6 +26,23 @@ AREA_LABELS = {
 TEXT = {
     "de": {
         "title": "KI-Briefing",
+        "easy_language": "Meldungen zusätzlich in einfacher Sprache anzeigen",
+        "easy_label": "In einfacher Sprache",
+        "read_aloud": "Vorlesen",
+        "stop_reading": "Vorlesen stoppen",
+        "skip": "Zum Inhalt springen",
+        "display": "Darstellung",
+        "font_smaller": "Schrift kleiner",
+        "font_reset": "Normale Schrift",
+        "font_larger": "Schrift größer",
+        "contrast": "Hoher Kontrast",
+        "accessibility": "Barrierefreiheit",
+        "easy_read": "Leichte Sprache",
+        "disclaimer_short": (
+            "Entwickelt mit KI-Unterstützung (Claude, Anthropic). Ohne Gewähr; "
+            "Betrieb in Verantwortung der jeweiligen Hochschule."
+        ),
+        "ai_marker": "KI-Inhalt",
         "tagline": "Das Wichtigste zu generativer KI für {institution}, kompakt und aus geprüften Quellen.",
         "register": "Briefing abonnieren",
         "email": "E-Mail-Adresse",
@@ -79,6 +96,23 @@ TEXT = {
     },
     "en": {
         "title": "AI Briefing",
+        "easy_language": "Also show items in plain language",
+        "easy_label": "In plain language",
+        "read_aloud": "Read aloud",
+        "stop_reading": "Stop reading",
+        "skip": "Skip to content",
+        "display": "Display",
+        "font_smaller": "Smaller text",
+        "font_reset": "Normal text",
+        "font_larger": "Larger text",
+        "contrast": "High contrast",
+        "accessibility": "Accessibility",
+        "easy_read": "Easy read (German)",
+        "disclaimer_short": (
+            "Built with AI assistance (Claude, Anthropic). No warranty; "
+            "operated under the responsibility of the respective university."
+        ),
+        "ai_marker": "AI content",
         "tagline": "The essentials on generative AI for {institution}, concise and from verified sources.",
         "register": "Subscribe to the briefing",
         "email": "Email address",

@@ -19,7 +19,20 @@ Diese Liste soll die Prüfung an der eigenen Hochschule beschleunigen. Sie erset
 - [ ] KI-generierte Zusammenfassungen sind gekennzeichnet
 - [ ] Jede Meldung verlinkt ihre Originalquellen
 - [ ] Menschliche Freigabe vor jeder Veröffentlichung (Redaktion)
-- [ ] Redaktion ist zu KI-Kompetenz geschult (Art. 4)
+- [ ] Redaktion ist zu KI-Kompetenz geschult (Art. 4, nach Digital Omnibus abgeschwächt, trotzdem empfohlen)
+- [ ] Person mit redaktioneller Verantwortung benannt (Art. 50 Abs. 4), z. B. in Datenschutzerklärung oder Impressum
+- [ ] Maschinenlesbare Kennzeichnung aktiv: Mail-Header `X-AI-Generated`, RSS-Kategorie, `data-ai-generated` im HTML
+
+## Barrierefreiheit (BITV 2.0 / EN 301 549)
+
+- [ ] Erklärung zur Barrierefreiheit (`/barrierefreiheit`) mit Kontakt und Schlichtungsstelle ergänzt
+- [ ] Seite in Leichter Sprache (`/leichte-sprache`) von geschulten Personen geprüft
+- [ ] BITV-Test oder Selbstbewertung durchgeführt, Farben nach eigenem Corporate Design erneut auf Kontrast geprüft
+
+## Haftung
+
+- [ ] Hinweis zur Entstehung mit KI und Haftungsausschluss in den Nutzungsbedingungen belassen
+- [ ] Betrieb, Konfiguration und Quellenauswahl liegen bei der Hochschule
 
 ## Urheber- und Medienrecht
 

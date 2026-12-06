@@ -89,6 +89,7 @@ def render_briefing(settings: Settings, sub: Subscriber, stories: list[Story]) -
     lang = lang_or_default(sub.language)
     manage_url = manage_link(settings, sub)
     ctx = {
+        "easy": sub.easy_language,
         "lang": lang,
         "t": lambda key, **kw: t(lang, key, **kw),
         "areas": AREA_LABELS[lang],
@@ -112,6 +113,8 @@ def send_mail(settings: Settings, to: str, subject: str, text: str, html: str | 
     msg["From"] = formataddr((t(settings.default_language, "title"), settings.mail_from))
     msg["To"] = to
     msg["Message-ID"] = make_msgid()
+    # Maschinenlesbarer Hinweis auf KI-Inhalte (Art. 50 Abs. 2 AI Act)
+    msg["X-AI-Generated"] = "partially; summaries drafted by AI, reviewed by human editors"
     if list_unsubscribe:
         msg["List-Unsubscribe"] = f"<{list_unsubscribe}>"
     msg.set_content(text)

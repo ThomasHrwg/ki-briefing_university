@@ -3,7 +3,9 @@
 == {{ s.headline }} ==
 {{ t('relevance')[s.relevance] }}{% if not s.confirmed %} · {{ t('unconfirmed') }}{% endif %} · {% for a in s.areas %}{{ areas[a] }}{% if not loop.last %}, {% endif %}{% endfor %}
 
-{{ s.summary }}
+{% if easy and s.summary_easy %}{{ t('easy_label') }}: {{ s.summary_easy }}
+
+{% endif %}{{ s.summary }}
 
 {{ t('impact') }} {{ s.impact }}
 

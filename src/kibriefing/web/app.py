@@ -122,13 +122,14 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         accept = request.headers.get("accept-language", "")
         return "en" if accept.lower().startswith("en") else settings.default_language
 
-    def parse_prefs(areas: list[str], language: str, frequency: str, send_hour: int) -> dict:
+    def parse_prefs(areas: list[str], language: str, frequency: str, send_hour: int, easy: str = "") -> dict:
         clean_areas = [a for a in dict.fromkeys(areas) if a in AREAS]
         if not clean_areas or language not in ("de", "en") or frequency not in ("daily", "weekly"):
             raise ValueError("ungültige Einstellungen")
         if not 5 <= send_hour <= 20:
             raise ValueError("ungültige Uhrzeit")
-        return {"areas": clean_areas, "language": language, "frequency": frequency, "send_hour": send_hour}
+        return {"areas": clean_areas, "language": language, "frequency": frequency, "send_hour": send_hour,
+                "easy_language": easy == "yes"}
 
     # ------------------------------------------------------------------ öffentlich
 
@@ -147,6 +148,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         frequency: str = Form("daily"),
         send_hour: int = Form(7),
         consent: str = Form(""),
+        easy_language: str = Form(""),
     ):
         require_csrf(request, csrf)
         lang = lang_or_default(language)
@@ -155,7 +157,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             return render(request, "index.html", lang, 429, error=t(lang, "error_rate"))
         email = email.strip().lower()
         try:
-            prefs = parse_prefs(areas, language, frequency, send_hour)
+            prefs = parse_prefs(areas, language, frequency, send_hour, easy_language)
             if not EMAIL_RE.match(email) or consent != "yes":
                 raise ValueError("ungültig")
         except ValueError:
@@ -244,7 +246,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                 .order_by(Story.reviewed_at.desc()).limit(30)
             ))
         return render(
-            request, "manage.html", sub.language, sub=sub, token=token, sources=sources, excluded=excluded,
+            request, "manage.html", sub.language, sub=sub, token=token, easy=sub.easy_language, sources=sources,
+            excluded=excluded,
             bookmarks=bookmarks, delivered=delivered, results=results, q=q,
             message=t(sub.language, "confirmed") if ok == 1 else (t(sub.language, "saved") if ok == 2 else None),
         )
@@ -260,11 +263,12 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         frequency: str = Form("daily"),
         send_hour: int = Form(7),
         exclude: list[int] = Form(default_factory=list),
+        easy_language: str = Form(""),
     ):
         require_csrf(request, csrf)
         sub = subscriber_from_token(db, token)
         try:
-            prefs = parse_prefs(areas, language, frequency, send_hour)
+            prefs = parse_prefs(areas, language, frequency, send_hour, easy_language)
         except ValueError:
             return RedirectResponse(f"/m/{token}", 303)
         for key, value in prefs.items():
@@ -312,6 +316,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             "areas": sub.areas,
             "frequency": sub.frequency,
             "send_hour": sub.send_hour,
+            "easy_language": sub.easy_language,
             "consent_at": sub.consent_at.isoformat() if sub.consent_at else None,
             "created_at": sub.created_at.isoformat(),
             "feedback": [
@@ -346,6 +351,15 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
     def terms(request: Request, lang: str | None = None):
         return render(request, "terms.html", pick_lang(request, lang))
 
+    @app.get("/barrierefreiheit", response_class=HTMLResponse)
+    def accessibility(request: Request):
+        # Die Erklärung ist rechtlich auf Deutsch vorgeschrieben; lang="de" für Screenreader.
+        return render(request, "accessibility.html", "de")
+
+    @app.get("/leichte-sprache", response_class=HTMLResponse)
+    def easy_read(request: Request):
+        return render(request, "leichte_sprache.html", "de")
+
     @app.get("/feed.xml")
     def feed(db: Session = Depends(get_db)):
         """Offener RSS-Feed der freigegebenen Meldungen, z. B. für Teams, Mattermost oder Moodle."""
@@ -363,7 +377,9 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             body = f"{s.summary}\n\n{s.impact}"
             parts.append(
                 f"<item><title>{xml_text(s.headline)}</title><link>{xml_text(link)}</link>"
-                f"<guid isPermaLink=\"false\">kib-{s.id}</guid><description>{xml_text(body)}</description></item>"
+                f"<guid isPermaLink=\"false\">kib-{s.id}</guid><description>{xml_text(body)}</description>"
+                + ("<category>ai-generated-summary</category>" if s.ai_generated else "")
+                + "</item>"
             )
         parts.append("</channel></rss>")
         return Response("".join(parts), media_type="application/rss+xml; charset=utf-8")
@@ -435,6 +451,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         headline: str = Form(""),
         summary: str = Form(""),
         impact: str = Form(""),
+        summary_easy: str = Form(""),
         relevance: str = Form("mittel"),
         areas: list[str] = Form(default_factory=list),
     ):
@@ -452,6 +469,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             story.headline = headline.strip()[:300]
             story.summary = summary.strip()[:2000]
             story.impact = impact.strip()[:2000]
+            story.summary_easy = summary_easy.strip()[:2000]
             story.relevance = relevance
             story.areas = clean_areas
         if action in ("approve", "reject"):

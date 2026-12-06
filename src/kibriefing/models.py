@@ -15,6 +15,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    inspect,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 from sqlalchemy.types import TypeDecorator
@@ -93,6 +95,7 @@ class Story(Base):
     headline: Mapped[str] = mapped_column(String(300), default="")
     summary: Mapped[str] = mapped_column(Text, default="")
     impact: Mapped[str] = mapped_column(Text, default="")
+    summary_easy: Mapped[str] = mapped_column(Text, default="")  # Fassung in einfacher Sprache
     relevance: Mapped[str] = mapped_column(String(10), default="mittel")  # hoch | mittel | niedrig
     areas: Mapped[list[str]] = mapped_column(JSON, default=list)
     language: Mapped[str] = mapped_column(String(5), default="de")
@@ -124,6 +127,7 @@ class Subscriber(Base):
     areas: Mapped[list[str]] = mapped_column(JSON, default=list)
     frequency: Mapped[str] = mapped_column(String(10), default="daily")  # daily | weekly
     send_hour: Mapped[int] = mapped_column(Integer, default=7)
+    easy_language: Mapped[bool] = mapped_column(Boolean, default=False)
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
@@ -189,7 +193,34 @@ class RateEvent(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
 
 
+def _add_missing_columns(engine) -> None:
+    """Einfache Migration: neue Spalten in bestehenden Datenbanken ergänzen (nur Hinzufügen, nie Löschen)."""
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            existing = {c["name"] for c in insp.get_columns(table.name)}
+            for column in table.columns:
+                if column.name in existing:
+                    continue
+                col_type = column.type.compile(engine.dialect)
+                default = column.default.arg if column.default is not None and column.default.is_scalar else None
+                if isinstance(default, bool):
+                    default_sql = f" DEFAULT {int(default)} NOT NULL"
+                elif isinstance(default, int):
+                    default_sql = f" DEFAULT {default} NOT NULL"
+                elif isinstance(default, str):
+                    escaped = default.replace("'", "''")
+                    default_sql = f" DEFAULT '{escaped}' NOT NULL"
+                else:
+                    default_sql = ""
+                # Tabellen- und Spaltennamen stammen aus dem eigenen Modell, nicht aus Eingaben.
+                conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {col_type}{default_sql}'))
+
+
 def make_sessionmaker(database_url: str) -> sessionmaker:
     engine = create_engine(database_url, connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
+    _add_missing_columns(engine)
     return sessionmaker(engine, expire_on_commit=False)

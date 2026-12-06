@@ -4,7 +4,7 @@
 <p>{{ sub.email }}</p>
 <form method="post" action="/m/{{ token }}" class="card">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  {% set selected_areas = sub.areas %}{% set cur_lang = sub.language %}{% set cur_freq = sub.frequency %}{% set cur_hour = sub.send_hour %}
+  {% set selected_areas = sub.areas %}{% set cur_lang = sub.language %}{% set cur_freq = sub.frequency %}{% set cur_hour = sub.send_hour %}{% set cur_easy = sub.easy_language %}
   {% include "_prefs.html" %}
   <fieldset>
     <legend>{{ t('exclude_sources') }}</legend>
@@ -38,7 +38,7 @@
 </section>
 {% endif %}
 
-<section class="danger">
+<section class="danger-zone">
   <p><a href="/m/{{ token }}/export">{{ t('export') }}</a></p>
   <form method="post" action="/m/{{ token }}/delete">
     <input type="hidden" name="csrf" value="{{ csrf }}">

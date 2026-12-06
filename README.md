@@ -65,6 +65,23 @@ uv venv && uv pip install --require-hashes -r requirements.txt && uv pip install
 pytest -q && ruff check src tests && bandit -q -c pyproject.toml -r src && pip-audit -r requirements.txt --disable-pip
 ```
 
+## Haftungsausschluss und Entstehung mit KI
+
+Diese Software wurde mit Unterstützung von KI entwickelt (Claude von Anthropic). Sie wird unter der MIT-Lizenz
+**ohne Gewährleistung** bereitgestellt; jede Haftung der Autorinnen und Autoren ist ausgeschlossen, soweit gesetzlich
+zulässig (Vorsatz, grobe Fahrlässigkeit und Schäden an Leben, Körper, Gesundheit lassen sich nicht ausschließen).
+
+Jede Hochschule installiert und betreibt das Tool **in eigener Verantwortung**. Vor dem Einsatz bitte
+IT-Sicherheit, Datenschutz und Justiziariat prüfen lassen, siehe [Abnahme-Checkliste](docs/abnahme-checkliste.md).
+Die Meldungen werden von einem Sprachmodell vorformuliert und von einer Redaktion freigegeben. Die Hochschule benennt
+eine Person mit redaktioneller Verantwortung (Art. 50 Abs. 4 KI-Verordnung).
+
+## Barrierefreiheit
+
+Schrift vergrößern, hoher Kontrast, Vorlesen (Sprachausgabe des Browsers), Meldungen in einfacher Sprache,
+Tastaturbedienung, Seite in Leichter Sprache sowie eine Vorlage für die Erklärung zur Barrierefreiheit
+(`/barrierefreiheit`). Ziel: WCAG 2.1 AA / BITV 2.0. Ein BITV-Test vor Ort ersetzt das nicht.
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).

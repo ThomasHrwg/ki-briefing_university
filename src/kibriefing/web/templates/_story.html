@@ -1,24 +1,36 @@
-<article class="story">
+<article class="story" id="story-{{ s.id }}" data-ai-generated="{{ 'true' if s.ai_generated else 'false' }}" lang="{{ s.language }}">
   <h3>{{ s.headline }}</h3>
   <p class="meta">
     <span class="rel rel-{{ s.relevance }}">{{ t('relevance')[s.relevance] }}</span>
     {% if s.confirmed %}<span class="badge ok">{{ t('confirmed_label') }}</span>
-    {% else %}<span class="badge warn" title="{{ t('unconfirmed_hint') }}" tabindex="0">{{ t('unconfirmed') }}</span>{% endif %}
-    {% if s.preprint_only %}<span class="badge" title="{{ t('preprint_hint') }}" tabindex="0">Preprint</span>{% endif %}
+    {% else %}<span class="badge warn hint" tabindex="0" aria-describedby="hint-u-{{ s.id }}">{{ t('unconfirmed') }}<span role="tooltip" id="hint-u-{{ s.id }}" class="tip">{{ t('unconfirmed_hint') }}</span></span>{% endif %}
+    {% if s.preprint_only %}<span class="badge hint" tabindex="0" aria-describedby="hint-p-{{ s.id }}">Preprint<span role="tooltip" id="hint-p-{{ s.id }}" class="tip">{{ t('preprint_hint') }}</span></span>{% endif %}
+    {% if s.ai_generated %}<span class="badge">{{ t('ai_marker') }}</span>{% endif %}
     {% for a in s.areas %}<span class="tag">{{ area_labels[a] }}</span>{% endfor %}
   </p>
-  <p>{{ s.summary }}</p>
-  <p><strong>{{ t('impact') }}</strong> {{ s.impact }}</p>
+  <div class="story-text">
+    {% if easy and s.summary_easy %}
+    <p class="easy"><strong>{{ t('easy_label') }}:</strong> {{ s.summary_easy }}</p>
+    {% endif %}
+    <p>{{ s.summary }}</p>
+    <p><strong>{{ t('impact') }}</strong> {{ s.impact }}</p>
+    {% if not easy and s.summary_easy %}
+    <details><summary>{{ t('easy_label') }}</summary><p class="easy">{{ s.summary_easy }}</p></details>
+    {% endif %}
+  </div>
   <p class="sources">{{ t('sources') }}:
     {% for i in s.items %}<a href="{{ i.url }}" rel="noopener noreferrer nofollow" target="_blank">{{ i.source.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
   </p>
   {% if s.ai_generated %}<p class="ai">{{ t('ai_notice') }}</p>{% endif %}
-  {% if token %}
-  <form method="post" action="/m/{{ token }}/story/{{ s.id }}" class="actions">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <button name="action" value="up" aria-label="{{ t('useful') }}">👍</button>
-    <button name="action" value="down" aria-label="{{ t('not_useful') }}">👎</button>
-    <button name="action" value="bookmark">{{ t('bookmark') }}</button>
-  </form>
-  {% endif %}
+  <div class="actions">
+    <button type="button" class="secondary read-aloud" data-target="story-{{ s.id }}" data-label-start="{{ t('read_aloud') }}" data-label-stop="{{ t('stop_reading') }}" hidden>{{ t('read_aloud') }}</button>
+    {% if token %}
+    <form method="post" action="/m/{{ token }}/story/{{ s.id }}" class="actions">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button name="action" value="up" class="secondary"><span aria-hidden="true">👍</span> <span>{{ t('useful') }}</span></button>
+      <button name="action" value="down" class="secondary"><span aria-hidden="true">👎</span> <span>{{ t('not_useful') }}</span></button>
+      <button name="action" value="bookmark" class="secondary">{{ t('bookmark') }}</button>
+    </form>
+    {% endif %}
+  </div>
 </article>
