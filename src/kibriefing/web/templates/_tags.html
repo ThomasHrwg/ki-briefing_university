@@ -1,0 +1,5 @@
+<span class="rel rel-{{ s.relevance }}">{% if emojis %}<span aria-hidden="true">{{ rel_emoji[s.relevance] }}</span> {% endif %}{{ t('relevance')[s.relevance] }}</span>
+{% if s.confirmed %}<span class="badge ok">✓ {{ t('confirmed_label') }}</span>
+{% else %}<span class="badge unconfirmed hint" tabindex="0" aria-describedby="hint-u-{{ s.id }}-{{ tag_ctx|default('s') }}"><span aria-hidden="true">⚠</span> {{ t('unconfirmed') }}<span role="tooltip" id="hint-u-{{ s.id }}-{{ tag_ctx|default('s') }}" class="tip">{{ t('unconfirmed_hint') }}</span></span>{% endif %}
+{% if s.preprint_only %}<span class="badge hint" tabindex="0" aria-describedby="hint-p-{{ s.id }}-{{ tag_ctx|default('s') }}">Preprint<span role="tooltip" id="hint-p-{{ s.id }}-{{ tag_ctx|default('s') }}" class="tip">{{ t('preprint_hint') }}</span></span>{% endif %}
+{% for a in s.areas %}<span class="tag">{% if emojis %}<span aria-hidden="true">{{ area_emoji[a] }}</span> {% endif %}{{ area_labels[a] }}</span>{% endfor %}

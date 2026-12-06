@@ -65,6 +65,12 @@ uv venv && uv pip install --require-hashes -r requirements.txt && uv pip install
 pytest -q && ruff check src tests && bandit -q -c pyproject.toml -r src && pip-audit -r requirements.txt --disable-pip
 ```
 
+## Erscheinungsbild
+
+Hausfarbe (`KIB_BRAND_COLOR`) und Logo (`KIB_LOGO_FILE`, PNG oder JPEG) sind einstellbar. Zu helle Farben dunkelt
+das Tool automatisch ab, damit Text und Links lesbar bleiben (WCAG AA). Jede Person wählt selbst: Emojis an oder aus,
+ausführliche oder kurze Meldungen, zusätzlich einfache Sprache.
+
 ## Haftungsausschluss und Entstehung mit KI
 
 Diese Software wurde mit Unterstützung von KI entwickelt (Claude von Anthropic). Sie wird unter der MIT-Lizenz

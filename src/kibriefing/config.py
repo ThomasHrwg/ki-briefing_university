@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     default_language: Literal["de", "en"] = "de"
     timezone: str = "Europe/Berlin"
 
+    # Erscheinungsbild
+    brand_color: str = "#4f46e5"  # Hausfarbe als Hex, wird bei Bedarf für Kontrast abgedunkelt
+    logo_file: str = ""  # Pfad zu PNG oder JPEG (max. 300 KB), z. B. ./data/logo.png
+
     # Sicherheit
     secret_key: SecretStr = SecretStr("")  # leer: wird einmalig erzeugt und in data_dir/secret.key abgelegt
     cookie_secure: bool = True  # nur für lokale Tests ohne HTTPS auf False setzen

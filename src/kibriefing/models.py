@@ -128,6 +128,8 @@ class Subscriber(Base):
     frequency: Mapped[str] = mapped_column(String(10), default="daily")  # daily | weekly
     send_hour: Mapped[int] = mapped_column(Integer, default=7)
     easy_language: Mapped[bool] = mapped_column(Boolean, default=False)
+    emojis: Mapped[bool] = mapped_column(Boolean, default=True)
+    layout: Mapped[str] = mapped_column(String(10), default="full")  # full | short
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)

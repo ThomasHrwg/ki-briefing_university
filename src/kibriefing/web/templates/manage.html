@@ -1,10 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ t('manage') }}</h1>
+<h1>{{ t('title') }}</h1>
 <p>{{ sub.email }}</p>
+{% if delivered %}
+<section>
+  {% set stories = delivered %}{% include "_overview.html" %}
+  {% for s in delivered %}{% include "_story.html" %}{% endfor %}
+</section>
+{% endif %}
+<h2>{{ t('manage') }}</h2>
 <form method="post" action="/m/{{ token }}" class="card">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  {% set selected_areas = sub.areas %}{% set cur_lang = sub.language %}{% set cur_freq = sub.frequency %}{% set cur_hour = sub.send_hour %}{% set cur_easy = sub.easy_language %}
+  {% set selected_areas = sub.areas %}{% set cur_lang = sub.language %}{% set cur_freq = sub.frequency %}{% set cur_hour = sub.send_hour %}{% set cur_easy = sub.easy_language %}{% set cur_emojis = sub.emojis %}{% set cur_layout = sub.layout %}
   {% include "_prefs.html" %}
   <fieldset>
     <legend>{{ t('exclude_sources') }}</legend>
@@ -31,12 +38,6 @@
 </section>
 {% endif %}
 
-{% if delivered %}
-<section>
-  <h2>{{ t('title') }}</h2>
-  {% for s in delivered %}{% include "_story.html" %}{% endfor %}
-</section>
-{% endif %}
 
 <section class="danger-zone">
   <p><a href="/m/{{ token }}/export">{{ t('export') }}</a></p>

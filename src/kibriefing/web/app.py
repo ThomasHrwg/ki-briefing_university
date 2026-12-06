@@ -20,6 +20,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.middleware.sessions import SessionMiddleware
 
+from kibriefing.branding import AREA_EMOJI, RELEVANCE_EMOJI, brand_css, make_brand, read_logo
 from kibriefing.config import AREAS, Settings, get_settings
 from kibriefing.delivery import manage_link, send_mail
 from kibriefing.i18n import AREA_LABELS, lang_or_default, t
@@ -106,6 +107,9 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             "all_areas": AREAS,
             "institution": settings.institution_name,
             "csrf": csrf_token(request.session),
+            "has_logo": make_brand(settings.brand_color, settings.logo_file).has_logo,
+            "rel_emoji": RELEVANCE_EMOJI,
+            "area_emoji": AREA_EMOJI,
         }
         return templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status_code)
 
@@ -122,14 +126,17 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         accept = request.headers.get("accept-language", "")
         return "en" if accept.lower().startswith("en") else settings.default_language
 
-    def parse_prefs(areas: list[str], language: str, frequency: str, send_hour: int, easy: str = "") -> dict:
+    def parse_prefs(areas: list[str], language: str, frequency: str, send_hour: int, easy: str = "",
+                    emojis: str = "", layout: str = "full") -> dict:
         clean_areas = [a for a in dict.fromkeys(areas) if a in AREAS]
         if not clean_areas or language not in ("de", "en") or frequency not in ("daily", "weekly"):
             raise ValueError("ungültige Einstellungen")
         if not 5 <= send_hour <= 20:
             raise ValueError("ungültige Uhrzeit")
+        if layout not in ("full", "short"):
+            raise ValueError("ungültiger Umfang")
         return {"areas": clean_areas, "language": language, "frequency": frequency, "send_hour": send_hour,
-                "easy_language": easy == "yes"}
+                "easy_language": easy == "yes", "emojis": emojis == "yes", "layout": layout}
 
     # ------------------------------------------------------------------ öffentlich
 
@@ -149,6 +156,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         send_hour: int = Form(7),
         consent: str = Form(""),
         easy_language: str = Form(""),
+        emojis: str = Form(""),
+        layout: str = Form("full"),
     ):
         require_csrf(request, csrf)
         lang = lang_or_default(language)
@@ -157,7 +166,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             return render(request, "index.html", lang, 429, error=t(lang, "error_rate"))
         email = email.strip().lower()
         try:
-            prefs = parse_prefs(areas, language, frequency, send_hour, easy_language)
+            prefs = parse_prefs(areas, language, frequency, send_hour, easy_language, emojis, layout)
             if not EMAIL_RE.match(email) or consent != "yes":
                 raise ValueError("ungültig")
         except ValueError:
@@ -246,7 +255,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                 .order_by(Story.reviewed_at.desc()).limit(30)
             ))
         return render(
-            request, "manage.html", sub.language, sub=sub, token=token, easy=sub.easy_language, sources=sources,
+            request, "manage.html", sub.language, sub=sub, token=token, easy=sub.easy_language, emojis=sub.emojis,
+            sources=sources,
             excluded=excluded,
             bookmarks=bookmarks, delivered=delivered, results=results, q=q,
             message=t(sub.language, "confirmed") if ok == 1 else (t(sub.language, "saved") if ok == 2 else None),
@@ -264,11 +274,13 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         send_hour: int = Form(7),
         exclude: list[int] = Form(default_factory=list),
         easy_language: str = Form(""),
+        emojis: str = Form(""),
+        layout: str = Form("full"),
     ):
         require_csrf(request, csrf)
         sub = subscriber_from_token(db, token)
         try:
-            prefs = parse_prefs(areas, language, frequency, send_hour, easy_language)
+            prefs = parse_prefs(areas, language, frequency, send_hour, easy_language, emojis, layout)
         except ValueError:
             return RedirectResponse(f"/m/{token}", 303)
         for key, value in prefs.items():
@@ -317,6 +329,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             "frequency": sub.frequency,
             "send_hour": sub.send_hour,
             "easy_language": sub.easy_language,
+            "emojis": sub.emojis,
+            "layout": sub.layout,
             "consent_at": sub.consent_at.isoformat() if sub.consent_at else None,
             "created_at": sub.created_at.isoformat(),
             "feedback": [
@@ -359,6 +373,19 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
     @app.get("/leichte-sprache", response_class=HTMLResponse)
     def easy_read(request: Request):
         return render(request, "leichte_sprache.html", "de")
+
+    @app.get("/brand.css")
+    def brand_stylesheet():
+        css = brand_css(make_brand(settings.brand_color, settings.logo_file))
+        return Response(css, media_type="text/css; charset=utf-8", headers={"Cache-Control": "public, max-age=3600"})
+
+    @app.get("/brand/logo")
+    def brand_logo():
+        logo = read_logo(settings.logo_file)
+        if logo is None:
+            raise HTTPException(status_code=404)
+        data, mime = logo
+        return Response(data, media_type=mime, headers={"Cache-Control": "public, max-age=86400"})
 
     @app.get("/feed.xml")
     def feed(db: Session = Depends(get_db)):

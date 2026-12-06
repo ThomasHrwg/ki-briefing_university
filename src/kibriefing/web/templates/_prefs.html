@@ -4,7 +4,14 @@
   <label class="check"><input type="checkbox" name="areas" value="{{ a }}" {% if a in selected_areas %}checked{% endif %}> {{ area_labels[a] }}</label>
   {% endfor %}
 </fieldset>
-<label class="check"><input type="checkbox" name="easy_language" value="yes" {% if cur_easy %}checked{% endif %}> {{ t('easy_language') }}</label>
+<fieldset>
+  <legend>{{ t('style_legend') }}</legend>
+  <label class="check"><input type="checkbox" name="emojis" value="yes" {% if cur_emojis %}checked{% endif %}> {{ t('emojis') }}</label>
+  <label class="check"><input type="checkbox" name="easy_language" value="yes" {% if cur_easy %}checked{% endif %}> {{ t('easy_language') }}</label>
+  <p class="label">{{ t('layout') }}</p>
+  <label class="check"><input type="radio" name="layout" value="full" {% if cur_layout != 'short' %}checked{% endif %}> {{ t('layout_full') }}</label>
+  <label class="check"><input type="radio" name="layout" value="short" {% if cur_layout == 'short' %}checked{% endif %}> {{ t('layout_short') }}</label>
+</fieldset>
 <div class="row">
   <label>{{ t('language') }}
     <select name="language">

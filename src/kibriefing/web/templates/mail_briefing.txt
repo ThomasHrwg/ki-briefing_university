@@ -1,17 +1,22 @@
-{{ t('title') }} · {{ institution }}
+{{ t('title') }} · {{ institution }} · {{ date_label }}
+
+{{ t('overview') }}:
+{% for s in stories %}{{ loop.index }}. {{ s.headline }} ({{ t('relevance')[s.relevance] }}{% if not s.confirmed %}, {{ t('unconfirmed') }}{% endif %})
+{% endfor %}
 {% for s in stories %}
-== {{ s.headline }} ==
-{{ t('relevance')[s.relevance] }}{% if not s.confirmed %} · {{ t('unconfirmed') }}{% endif %} · {% for a in s.areas %}{{ areas[a] }}{% if not loop.last %}, {% endif %}{% endfor %}
+== {{ loop.index }}. {{ s.headline }} ==
+{{ t('relevance')[s.relevance] }}{% if not s.confirmed %} · {{ t('unconfirmed') }}: {{ t('unconfirmed_hint') }}{% endif %} · {% for a in s.areas %}{{ areas[a] }}{% if not loop.last %}, {% endif %}{% endfor %}
 
 {% if easy and s.summary_easy %}{{ t('easy_label') }}: {{ s.summary_easy }}
 
-{% endif %}{{ s.summary }}
+{% endif %}{% if layout != 'short' %}{{ s.summary }}
 
-{{ t('impact') }} {{ s.impact }}
+{% endif %}{{ t('impact') }} {{ s.impact }}
 
 {{ t('sources') }}:
 {% for i in s.items %}- {{ i.source.name }}: {{ i.url }}
 {% endfor %}{% if s.ai_generated %}{{ t('ai_notice') }}
 {% endif %}{% endfor %}
 --
+{{ t('disclaimer_short') }}
 {{ t('mail_footer', link=manage_url) }}

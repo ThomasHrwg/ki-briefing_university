@@ -1,19 +1,15 @@
 <article class="story" id="story-{{ s.id }}" data-ai-generated="{{ 'true' if s.ai_generated else 'false' }}" lang="{{ s.language }}">
   <h3>{{ s.headline }}</h3>
   <p class="meta">
-    <span class="rel rel-{{ s.relevance }}">{{ t('relevance')[s.relevance] }}</span>
-    {% if s.confirmed %}<span class="badge ok">{{ t('confirmed_label') }}</span>
-    {% else %}<span class="badge warn hint" tabindex="0" aria-describedby="hint-u-{{ s.id }}">{{ t('unconfirmed') }}<span role="tooltip" id="hint-u-{{ s.id }}" class="tip">{{ t('unconfirmed_hint') }}</span></span>{% endif %}
-    {% if s.preprint_only %}<span class="badge hint" tabindex="0" aria-describedby="hint-p-{{ s.id }}">Preprint<span role="tooltip" id="hint-p-{{ s.id }}" class="tip">{{ t('preprint_hint') }}</span></span>{% endif %}
-    {% if s.ai_generated %}<span class="badge">{{ t('ai_marker') }}</span>{% endif %}
-    {% for a in s.areas %}<span class="tag">{{ area_labels[a] }}</span>{% endfor %}
+    {% include "_tags.html" %}
+    {% if s.ai_generated %}<span class="badge ai">{{ t('ai_marker') }}</span>{% endif %}
   </p>
   <div class="story-text">
     {% if easy and s.summary_easy %}
     <p class="easy"><strong>{{ t('easy_label') }}:</strong> {{ s.summary_easy }}</p>
     {% endif %}
     <p>{{ s.summary }}</p>
-    <p><strong>{{ t('impact') }}</strong> {{ s.impact }}</p>
+    <p class="impact"><strong>{% if emojis %}<span aria-hidden="true">👉</span> {% endif %}{{ t('impact') }}</strong> {{ s.impact }}</p>
     {% if not easy and s.summary_easy %}
     <details><summary>{{ t('easy_label') }}</summary><p class="easy">{{ s.summary_easy }}</p></details>
     {% endif %}

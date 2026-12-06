@@ -15,6 +15,15 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from kibriefing.branding import (
+    AREA_COLORS,
+    AREA_EMOJI,
+    CONFIRMED_COLORS,
+    RELEVANCE_COLORS,
+    RELEVANCE_EMOJI,
+    UNCONFIRMED_COLORS,
+    make_brand,
+)
 from kibriefing.config import Settings
 from kibriefing.i18n import AREA_LABELS, lang_or_default, t
 from kibriefing.models import Delivery, Feedback, SourceExclusion, Story, Subscriber, utcnow
@@ -88,8 +97,21 @@ def is_due(sub: Subscriber, now: datetime, tz: ZoneInfo) -> bool:
 def render_briefing(settings: Settings, sub: Subscriber, stories: list[Story]) -> tuple[str, str, str]:
     lang = lang_or_default(sub.language)
     manage_url = manage_link(settings, sub)
+    brand = make_brand(settings.brand_color, settings.logo_file)
+    local_now = utcnow().astimezone(ZoneInfo(settings.timezone))
     ctx = {
         "easy": sub.easy_language,
+        "emojis": sub.emojis,
+        "layout": sub.layout,
+        "brand": brand,
+        "logo_url": f"{settings.base_url}/brand/logo" if brand.has_logo else None,
+        "date_label": local_now.strftime("%d.%m.%Y") if lang == "de" else local_now.strftime("%d %b %Y"),
+        "rel_colors": RELEVANCE_COLORS,
+        "rel_emoji": RELEVANCE_EMOJI,
+        "area_emoji": AREA_EMOJI,
+        "area_colors": AREA_COLORS,
+        "unc_colors": UNCONFIRMED_COLORS,
+        "ok_colors": CONFIRMED_COLORS,
         "lang": lang,
         "t": lambda key, **kw: t(lang, key, **kw),
         "areas": AREA_LABELS[lang],

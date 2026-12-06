@@ -6,6 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <title>{% block title %}{{ t('title') }} · {{ institution }}{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/brand.css">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="alternate" type="application/rss+xml" title="{{ t('title') }}" href="/feed.xml">
   <script src="/static/a11y.js" defer></script>
@@ -13,6 +14,7 @@
 <body>
   <a class="skip-link" href="#main">{{ t('skip') }}</a>
   <header class="top">
+    {% if has_logo %}<img class="logo" src="/brand/logo" alt="{{ institution }}">{% endif %}
     <a class="brand" href="/">{{ t('title') }}</a>
     <span class="inst">{{ institution }}</span>
     <div class="a11y-bar" role="group" hidden aria-label="{{ t('display') }}">
