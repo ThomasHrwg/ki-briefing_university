@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import Literal, Protocol
 
 import httpx
@@ -147,6 +148,14 @@ class OpenAICompatibleClient:
         }
         headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
         r = httpx.post(f"{self.base}/chat/completions", json=body, headers=headers, timeout=self.timeout)
+        if r.status_code in (429, 503):
+            # Dienst überlastet oder Ratenlimit: einmal kurz warten und erneut versuchen
+            try:
+                wait = min(float(r.headers.get("retry-after", "5")), 20.0)
+            except ValueError:
+                wait = 5.0
+            time.sleep(max(wait, 1.0))
+            r = httpx.post(f"{self.base}/chat/completions", json=body, headers=headers, timeout=self.timeout)
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"]
 

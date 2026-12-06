@@ -147,3 +147,25 @@ def test_shipped_source_list_is_valid():
         validate_source_entry(entry)
     # Anbieter-Blogs und allgemeine Fachmedien sind ab Werk aus (Rauschen)
     assert all(e.get("enabled") is False for e in entries if e["category"] == "anbieter")
+
+
+def test_openai_compatible_retries_once_when_overloaded(settings, monkeypatch):
+    import httpx
+
+    from kibriefing.pipeline import llm
+
+    calls = []
+
+    def fake_post(url, json, headers, timeout):
+        calls.append(json)
+        status = 503 if len(calls) == 1 else 200
+        body = {"choices": [{"message": {"content": "{}"}}]}
+        return httpx.Response(status, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(llm.httpx, "post", fake_post)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    settings.llm_base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+    settings.llm_model = "gemini-flash-latest"
+    client = llm.OpenAICompatibleClient(settings)
+    assert client.complete_json("s", "u") == "{}"
+    assert len(calls) == 2 and calls[0]["reasoning_effort"] == "low"

@@ -32,8 +32,11 @@ def run_pipeline(db: Session, settings: Settings) -> dict:
     failures = 0
     llm_failed = False
 
+    attempted: set[int] = set()
+
     def draft(story: Story) -> None:
         nonlocal client, failures, llm_failed
+        attempted.add(story.id)
         draft_story(story, settings, client)
         if client is not None:
             failures = 0 if story.ai_generated else failures + 1
@@ -58,6 +61,8 @@ def run_pipeline(db: Session, settings: Settings) -> dict:
         for story in pending:
             if client is None:
                 break
+            if story.id in attempted:
+                continue  # in diesem Lauf schon versucht
             draft(story)
             drafted += 1
             db.commit()
