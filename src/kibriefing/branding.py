@@ -33,6 +33,7 @@ RELEVANCE_COLORS = {
 UNCONFIRMED_COLORS = ("#7a3300", "#fffbeb", "#d97706")  # Text, Hintergrund, gestrichelter Rahmen
 CONFIRMED_COLORS = ("#14532d", "#ffffff")
 AREA_COLORS = ("#374151", "#eef0f4")
+HIGHLIGHT = "#f4d06f"  # Akzent im dunklen Kopfbereich
 
 
 def _channel(c: int) -> float:
@@ -75,6 +76,7 @@ class Brand:
     primary: str  # lesbar auf Weiß
     ink: str  # Textfarbe auf primary
     soft: str  # heller Hintergrund
+    dark: str  # dunkler Hintergrund für den Kopfbereich der Startseite (weiße Schrift)
     has_logo: bool
 
 
@@ -110,9 +112,14 @@ def make_brand(color: str, logo_file: str) -> Brand:
     while contrast(primary, soft) < 4.5 and share < 1:
         share += 0.05
         primary = _mix(accessible_on_white(base), "#000000", share)
-    return Brand(primary=primary, ink="#ffffff", soft=soft, has_logo=read_logo(logo_file) is not None)
+    dark, share = base, 0.0
+    while contrast(dark, "#ffffff") < 10 and share < 1:
+        share += 0.05
+        dark = _mix(base, "#0b0f19", share)
+    return Brand(primary=primary, ink="#ffffff", soft=soft, dark=dark, has_logo=read_logo(logo_file) is not None)
 
 
 def brand_css(brand: Brand) -> str:
     # Nur geprüfte Hex-Werte, daher keine Injektion möglich.
-    return f":root{{--accent:{brand.primary};--accent-ink:{brand.ink};--accent-soft:{brand.soft};}}\n"
+    return (f":root{{--accent:{brand.primary};--accent-ink:{brand.ink};--accent-soft:{brand.soft};"
+            f"--hero-bg:{brand.dark};}}\n")

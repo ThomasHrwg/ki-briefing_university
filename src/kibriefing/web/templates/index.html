@@ -1,16 +1,37 @@
 {% extends "base.html" %}
 {% set L = t('landing') %}
-{% block content %}
-<section class="hero">
-  <p class="eyebrow">{{ L.eyebrow }} · {{ institution }}</p>
-  <h1>{{ L.hero }}</h1>
-  <p class="lead">{{ t('tagline', institution=institution) }}</p>
-  <p class="hero-actions">
-    <a class="btn" href="#anmelden">{{ L.cta }}</a>
-    <a class="btn btn-ghost" href="#so-gehts">{{ L.cta_more }}</a>
-  </p>
-  <p class="lang-switch"><a href="/?lang=de" lang="de">Deutsch</a> · <a href="/?lang=en" lang="en">English</a></p>
+{% block body_class %}landing{% endblock %}
+{% block hero %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <p class="kicker">{{ L.kicker }} · {{ institution }}</p>
+      <h1 id="hero-title">{{ L.hero }} <span class="mark">{{ L.hero_mark }}</span></h1>
+      <p class="lead">{{ t('tagline', institution=institution) }}</p>
+      <p class="hero-actions">
+        <a class="pill pill-primary" href="#anmelden">{{ L.cta }}</a>
+        <a class="pill pill-ghost" href="#so-gehts">{{ L.cta_more }}</a>
+      </p>
+      <dl class="stats">
+        {% for value, label in L.stat %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+      </dl>
+      <p class="lang-switch"><a href="/?lang=de" lang="de">Deutsch</a> · <a href="/?lang=en" lang="en">English</a></p>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <p class="mono">07:00 · {{ t('overview') }}</p>
+      {% set demo = preview if preview else [] %}
+      {% for s in demo[:3] %}
+      <div class="vcard vcard-{{ loop.index }}"><span class="dot dot-{{ s.relevance }}"></span><span class="mono">{{ t('relevance')[s.relevance] }}</span><strong>{{ s.headline }}</strong></div>
+      {% else %}
+      <div class="vcard vcard-1"><span class="dot dot-hoch"></span><span class="mono">{{ t('relevance')['hoch'] }}</span><strong>AI Office: Leitlinien zur KI-Kennzeichnung</strong></div>
+      <div class="vcard vcard-2"><span class="dot dot-mittel"></span><span class="mono">{{ t('relevance')['mittel'] }}</span><strong>Handreichung zu KI in Prüfungen</strong></div>
+      <div class="vcard vcard-3"><span class="dot dot-niedrig"></span><span class="mono">{{ t('relevance')['niedrig'] }}</span><strong>Offenes Sprachmodell für eigene Server</strong></div>
+      {% endfor %}
+    </div>
+  </div>
 </section>
+{% endblock %}
+{% block content %}
 
 <section class="preview" aria-labelledby="preview-title">
   <h2 id="preview-title">{{ L.preview_title }}</h2>

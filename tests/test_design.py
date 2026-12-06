@@ -6,6 +6,7 @@ from conftest import csrf_from, make_source, make_story
 from kibriefing.branding import (
     AREA_COLORS,
     CONFIRMED_COLORS,
+    HIGHLIGHT,
     RELEVANCE_COLORS,
     UNCONFIRMED_COLORS,
     contrast,
@@ -24,6 +25,7 @@ def test_brand_color_always_readable(color):
     brand = make_brand(color, "")
     assert contrast(brand.primary, "#ffffff") >= 4.5
     assert contrast(brand.primary, brand.soft) >= 4.5
+    assert contrast(brand.dark, "#ffffff") >= 10 and contrast(brand.dark, HIGHLIGHT) >= 4.5
 
 
 def test_fixed_palettes_meet_wcag():

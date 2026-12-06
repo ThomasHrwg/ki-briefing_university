@@ -45,7 +45,10 @@ TEXT = {
         "ai_marker": "KI-Inhalt",
         "landing": {
             "eyebrow": "Für alle an der Hochschule",
-            "hero": "Jeden Morgen in 2 Minuten wissen, was KI für uns bedeutet.",
+            "hero": "Jeden Morgen wissen, was KI für uns",
+            "hero_mark": "bedeutet.",
+            "kicker": "KI-Lagebild für Hochschulen",
+            "stat": [["2 Min.", "Lesezeit"], ["100 %", "menschlich geprüft"], ["0", "Tracking"]],
             "cta": "Kostenlos abonnieren",
             "cta_more": "So funktioniert's",
             "preview_title": "So sieht Ihr Briefing aus",
@@ -174,7 +177,10 @@ TEXT = {
         "ai_marker": "AI content",
         "landing": {
             "eyebrow": "For everyone at the university",
-            "hero": "Know every morning, in 2 minutes, what AI means for us.",
+            "hero": "Know every morning what AI",
+            "hero_mark": "means for us.",
+            "kicker": "AI briefing for universities",
+            "stat": [["2 min", "reading time"], ["100 %", "human-reviewed"], ["0", "tracking"]],
             "cta": "Subscribe for free",
             "cta_more": "How it works",
             "preview_title": "What your briefing looks like",

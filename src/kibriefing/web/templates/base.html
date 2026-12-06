@@ -11,7 +11,7 @@
   <link rel="alternate" type="application/rss+xml" title="{{ t('title') }}" href="/feed.xml">
   <script src="/static/a11y.js" defer></script>
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">{{ t('skip') }}</a>
   <header class="top">
     {% if has_logo %}<img class="logo" src="/brand/logo" alt="{{ institution }}">{% endif %}
@@ -24,6 +24,7 @@
       <button type="button" class="secondary" data-a11y="contrast" aria-pressed="false">{{ t('contrast') }}</button>
     </div>
   </header>
+  {% block hero %}{% endblock %}
   <main id="main" tabindex="-1">
     {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
     {% if message %}<p class="alert" role="status">{{ message }}</p>{% endif %}
