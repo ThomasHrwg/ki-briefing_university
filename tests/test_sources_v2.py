@@ -122,3 +122,7 @@ def test_single_save_marks_story_as_edited(client, admin, db):
                                               "areas": ["lehre"]})
     db.expire_all()
     assert db.get(Story, s.id).edited
+
+
+def test_footer_links_to_editorial_area(client):
+    assert 'href="/admin">Redaktion</a>' in client.get("/").text

@@ -36,7 +36,8 @@
       <a href="/nutzungsbedingungen?lang={{ lang }}">{{ t('terms') }}</a> ·
       <a href="/barrierefreiheit" lang="de">Barrierefreiheit</a> ·
       <a href="/leichte-sprache" lang="de">{{ t('easy_read') }}</a> ·
-      <a href="/feed.xml">RSS</a>
+      <a href="/feed.xml">RSS</a> ·
+      <a href="/admin">{{ 'Redaktion' if lang == 'de' else 'Editorial login' }}</a>
     </nav>
     <p class="disclaimer">{{ t('disclaimer_short') }}</p>
   </footer>
