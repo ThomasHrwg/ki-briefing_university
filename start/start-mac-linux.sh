@@ -27,5 +27,11 @@ if [ ! -f data/kibriefing.sqlite3 ]; then
   .venv/bin/kibriefing init
 fi
 
-( sleep 2; (command -v open >/dev/null && open http://127.0.0.1:8000/admin) || xdg-open http://127.0.0.1:8000/admin || true ) &
+# Beim ersten Start öffnet sich der Einrichtungsassistent (Einmal-Link), danach die Redaktion.
+(
+  sleep 3
+  URL="http://127.0.0.1:8000/admin"
+  [ -f data/setup-url.txt ] && URL="$(head -n 1 data/setup-url.txt)"
+  (command -v open >/dev/null && open "$URL") || xdg-open "$URL" || true
+) &
 exec .venv/bin/kibriefing run --host 127.0.0.1 --port 8000

@@ -183,3 +183,19 @@ body.landing main { max-width:62rem; }
 html.high-contrast .hero, html.high-contrast body.landing .top { background:#000; }
 html.high-contrast .vcard { background:#000; border-color:#fff; }
 html.high-contrast .pill-primary { background:#fff; color:#000; }
+
+/* ---- Einrichtungsassistent ---- */
+.stepper ol { list-style:none; display:flex; flex-wrap:wrap; gap:.4rem; padding:0; margin:0 0 1rem; }
+.stepper a { display:inline-flex; align-items:center; gap:.45rem; padding:.4rem .8rem; border-radius:999px; text-decoration:none; background:var(--surface); color:var(--muted); font-weight:600; font-size:.9rem; border:1px solid var(--line); }
+.stepper .num { display:inline-grid; place-items:center; width:1.5rem; height:1.5rem; border-radius:50%; background:#eef0f4; color:var(--ink); font-size:.8rem; }
+.stepper .current a { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.stepper .current .num { background:#fff; color:var(--accent); }
+.stepper .done .num { background:#e3f5e8; color:#14532d; }
+.hint-text { color:var(--muted); font-size:.9rem; margin:.25rem 0 .75rem; }
+.kicker-light { font-family:var(--mono); text-transform:uppercase; letter-spacing:.12em; font-size:.8rem; color:var(--accent); margin:1rem 0 .25rem; }
+.option { padding:.5rem 0; }
+input.color { width:4rem; height:2.75rem; padding:.2rem; }
+.logo-preview { max-height:3rem; }
+.done-card { text-align:center; padding:2.5rem 1.5rem; }
+.big-check { display:inline-grid; place-items:center; width:4rem; height:4rem; border-radius:50%; background:#e3f5e8; color:#14532d; font-size:2rem; margin:0 auto .5rem; }
+.done-card .actions { justify-content:center; }

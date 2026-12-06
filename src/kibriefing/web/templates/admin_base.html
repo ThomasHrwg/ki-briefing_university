@@ -4,10 +4,12 @@
   <a href="/admin?status=neu" {% if status == 'neu' %}aria-current="page"{% endif %}>Zur Freigabe</a>
   <a href="/admin?status=freigegeben" {% if status == 'freigegeben' %}aria-current="page"{% endif %}>Freigegeben</a>
   <a href="/admin?status=verworfen" {% if status == 'verworfen' %}aria-current="page"{% endif %}>Verworfen</a>
+  <a href="/admin/einrichtung/1" {% if step is defined %}aria-current="page"{% endif %}>Einstellungen</a>
   <a href="/admin/sources" {% if sources is defined and status is not defined %}aria-current="page"{% endif %}>Quellen</a>
   <form method="post" action="/admin/logout" class="inline">
     <input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="secondary">Abmelden ({{ admin.username }})</button>
   </form>
 </nav>
+{% if not setup_done and step is not defined %}<p class="alert">Die Einrichtung ist noch nicht abgeschlossen. <a href="/admin/einrichtung/1">Jetzt fortsetzen</a></p>{% endif %}
 {% block admin %}{% endblock %}
 {% endblock %}

@@ -85,6 +85,13 @@ def normalize_color(value: str) -> str:
     return value.lower() if HEX_RE.match(value) else DEFAULT_COLOR
 
 
+def logo_type(data: bytes) -> str | None:
+    for magic, mime in LOGO_TYPES.items():
+        if data.startswith(magic):
+            return mime
+    return None
+
+
 def read_logo(path: str) -> tuple[bytes, str] | None:
     """Liest das Logo, wenn es ein gültiges PNG/JPEG unter der Größengrenze ist, sonst None."""
     if not path:
@@ -96,10 +103,8 @@ def read_logo(path: str) -> tuple[bytes, str] | None:
         data = p.read_bytes()
     except OSError:
         return None
-    for magic, mime in LOGO_TYPES.items():
-        if data.startswith(magic):
-            return data, mime
-    return None
+    mime = logo_type(data)
+    return (data, mime) if mime else None
 
 
 @lru_cache(maxsize=8)

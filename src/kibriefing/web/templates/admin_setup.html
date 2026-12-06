@@ -1,0 +1,111 @@
+{% extends "admin_base.html" %}
+{% macro lock(f) %}{% if locked[f] %} <span class="tag">durch Server-Konfiguration festgelegt</span>{% endif %}{% endmacro %}
+{% macro dis(f) %}{% if locked[f] %}disabled{% endif %}{% endmacro %}
+{% block admin %}
+{% set titles = ['Hochschule', 'Aussehen', 'Sprachmodell', 'Mailversand', 'Quellen', 'Fertig'] %}
+<nav class="stepper" aria-label="Einrichtungsschritte">
+  <ol>
+    {% for title in titles %}
+    <li {% if loop.index == step %}aria-current="step" class="current"{% elif loop.index < step %}class="done"{% endif %}>
+      <a href="/admin/einrichtung/{{ loop.index }}"><span class="num">{{ '✓' if loop.index < step else loop.index }}</span> {{ title }}</a>
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+<h1>{{ titles[step - 1] }}</h1>
+
+{% if step == 1 %}
+<form method="post" action="/admin/einrichtung/1" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Name der Hochschule{{ lock('institution_name') }} <input name="institution_name" value="{{ s.institution_name }}" required maxlength="200" {{ dis('institution_name') }}></label>
+  <div class="row">
+    <label>Bundesland{{ lock('state') }}
+      <select name="state" {{ dis('state') }}><option value="">bitte wählen</option>{% for st in states %}<option {% if st == s.state %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+    </label>
+    <label>Hauptsprache der Meldungen{{ lock('default_language') }}
+      <select name="default_language" {{ dis('default_language') }}><option value="de" {% if s.default_language == 'de' %}selected{% endif %}>Deutsch</option><option value="en" {% if s.default_language == 'en' %}selected{% endif %}>English</option></select>
+    </label>
+  </div>
+  <label>Profil der Hochschule (hilft dem Sprachmodell bei der Einordnung){{ lock('profile') }} <input name="profile" value="{{ s.profile }}" maxlength="200" placeholder="z. B. Technik, Wirtschaft, Soziales, Gesundheit" {{ dis('profile') }}></label>
+  <label>Adresse, unter der das Tool erreichbar ist{{ lock('base_url') }} <input name="base_url" value="{{ s.base_url }}" required maxlength="200" {{ dis('base_url') }}></label>
+  <p class="hint-text">Diese Adresse steht in den Links der E-Mails. Auf dem eigenen Rechner passt <code>http://127.0.0.1:8000</code>.</p>
+  <button type="submit">Speichern und weiter</button>
+</form>
+
+{% elif step == 2 %}
+<form method="post" action="/admin/einrichtung/2" class="card" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Hausfarbe{{ lock('brand_color') }} <input type="color" name="brand_color" value="{{ s.brand_color }}" class="color" {{ dis('brand_color') }}></label>
+  <p class="hint-text">Zu helle Farben dunkelt das Tool automatisch ab, damit Texte lesbar bleiben.</p>
+  <label>Logo (PNG oder JPEG, höchstens 300 KB){{ lock('logo_file') }} <input type="file" name="logo" accept="image/png,image/jpeg" {{ dis('logo_file') }}></label>
+  {% if has_logo %}<p><img class="logo-preview" src="/brand/logo" alt="Aktuelles Logo"></p>
+  <label class="check"><input type="checkbox" name="remove_logo" value="yes"> Logo entfernen</label>{% endif %}
+  <button type="submit">Speichern und weiter</button>
+</form>
+
+{% elif step == 3 %}
+<form method="post" action="/admin/einrichtung/3" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <fieldset><legend>Welches Sprachmodell soll die Meldungen vorformulieren?{{ lock('llm_provider') }}</legend>
+    {% for value, label, hint in [
+      ('none', 'Ohne Sprachmodell', 'Nur Überschrift und Quelle, die Redaktion schreibt selbst.'),
+      ('ollama', 'Lokal mit Ollama', 'Läuft auf eigenem Rechner oder Server, keine Daten verlassen die Hochschule.'),
+      ('openai_compatible', 'Hochschul-KI oder kompatibler Dienst', 'Zum Beispiel ein KI-Dienst des Rechenzentrums oder Landes.'),
+      ('anthropic', 'Claude (Anthropic)', 'Cloud-Dienst; es werden nur öffentliche Quelltexte übermittelt.')] %}
+    <label class="check option"><input type="radio" name="llm_provider" value="{{ value }}" {% if s.llm_provider == value %}checked{% endif %} {{ dis('llm_provider') }}> <span><strong>{{ label }}</strong><br><span class="hint-text">{{ hint }}</span></span></label>
+    {% endfor %}
+  </fieldset>
+  <div class="row">
+    <label>Modell{{ lock('llm_model') }} <input name="llm_model" value="{{ s.llm_model }}" maxlength="100" placeholder="z. B. llama3.1, claude-opus-5-5" {{ dis('llm_model') }}></label>
+    <label>Adresse (nur Ollama/Hochschul-KI){{ lock('llm_base_url') }} <input name="llm_base_url" value="{{ s.llm_base_url }}" maxlength="200" placeholder="http://localhost:11434" {{ dis('llm_base_url') }}></label>
+  </div>
+  <label>API-Schlüssel{{ lock('llm_api_key') }} <input type="password" name="llm_api_key" autocomplete="off" placeholder="{{ 'gespeichert, leer lassen zum Beibehalten' if has_secret['llm_api_key'] else 'falls nötig' }}" {{ dis('llm_api_key') }}></label>
+  <button type="submit">Speichern und weiter</button>
+</form>
+
+{% elif step == 4 %}
+<form method="post" action="/admin/einrichtung/4" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p class="hint-text">Am besten der Mailserver der Hochschule. Das Rechenzentrum kennt die Werte.</p>
+  <div class="row">
+    <label>Mailserver{{ lock('smtp_host') }} <input name="smtp_host" value="{{ s.smtp_host }}" maxlength="200" placeholder="smtp.hs-beispiel.de" {{ dis('smtp_host') }}></label>
+    <label>Port{{ lock('smtp_port') }} <input name="smtp_port" value="{{ s.smtp_port }}" inputmode="numeric" pattern="[0-9]{1,5}" {{ dis('smtp_port') }}></label>
+  </div>
+  <div class="row">
+    <label>Benutzer{{ lock('smtp_user') }} <input name="smtp_user" value="{{ s.smtp_user }}" maxlength="200" autocomplete="off" {{ dis('smtp_user') }}></label>
+    <label>Passwort{{ lock('smtp_password') }} <input type="password" name="smtp_password" autocomplete="off" placeholder="{{ 'gespeichert, leer lassen zum Beibehalten' if has_secret['smtp_password'] else '' }}" {{ dis('smtp_password') }}></label>
+  </div>
+  <label>Absenderadresse{{ lock('mail_from') }} <input type="email" name="mail_from" value="{{ s.mail_from }}" maxlength="200" placeholder="ki-briefing@hs-beispiel.de" {{ dis('mail_from') }}></label>
+  <label class="check"><input type="checkbox" name="smtp_starttls" value="yes" {% if s.smtp_starttls %}checked{% endif %} {{ dis('smtp_starttls') }}> Verschlüsselung per STARTTLS (empfohlen)</label>
+  <button type="submit">Speichern und weiter</button>
+</form>
+<form method="post" action="/admin/einrichtung/testmail" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Testmail an <input type="email" name="to" required maxlength="254"></label>
+  <button type="submit" class="secondary">Testmail senden</button>
+</form>
+
+{% elif step == 5 %}
+<form method="post" action="/admin/einrichtung/5" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p class="hint-text">Diese Quellen werden regelmäßig abgerufen. Eigene Quellen ergänzen Sie später unter „Quellen“.</p>
+  {% for cat, group in wizard_groups %}
+  <fieldset><legend>{{ {'offiziell': 'Behörden und Politik', 'netzwerk': 'Hochschulwelt und Netzwerke', 'wissenschaft': 'Wissenschaft', 'preprint': 'Preprints', 'fachmedium': 'Fachmedien', 'anbieter': 'KI-Anbieter'}.get(cat, cat) }}</legend>
+    {% for src in group %}
+    <label class="check"><input type="checkbox" name="enabled" value="{{ src.id }}" {% if src.enabled %}checked{% endif %}> {{ src.name }}</label>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <button type="submit">Speichern und abschließen</button>
+</form>
+
+{% else %}
+<div class="card done-card">
+  <p class="big-check" aria-hidden="true">✓</p>
+  <h2>Alles eingerichtet</h2>
+  <p>Das Tool ruft die Quellen jetzt regelmäßig ab. Neue Entwürfe erscheinen unter „Zur Freigabe“.</p>
+  <p class="actions"><a class="btn" href="/admin">Zur Redaktion</a> <a class="btn btn-ghost" href="/">Startseite ansehen</a></p>
+  <p class="hint-text">Alle Einstellungen lassen sich jederzeit unter „Einstellungen“ ändern.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -22,14 +22,14 @@ Ein Open-Source-Tool, das Hochschulen täglich ein kompaktes Briefing zu generat
 1. [uv installieren](https://docs.astral.sh/uv/getting-started/installation/) (einmalig)
 2. Code als ZIP herunterladen und entpacken
 3. Doppelklick auf `start/start-mac.command` (macOS) bzw. `start/start-windows.bat` (Windows), unter Linux `start/start-mac-linux.sh`
-4. Beim ersten Start einen Redaktionszugang anlegen. Danach öffnet sich der Browser
+4. Der Browser öffnet den Einrichtungsassistenten: Redaktionszugang, Hochschule, Aussehen, Sprachmodell, Mailversand, Quellen. Alles lässt sich später unter „Einstellungen“ ändern.
 
 ## Zentraler Betrieb an der Hochschule
 
 ```bash
 cp .env.example .env          # Werte anpassen (Name, Adresse, Mailserver, Sprachmodell)
 docker compose up -d --build
-docker compose exec kibriefing kibriefing add-admin redaktion
+docker compose logs kibriefing | grep Ersteinrichtung   # Einmal-Link zum Einrichtungsassistenten
 docker compose exec kibriefing kibriefing check-sources
 ```
 

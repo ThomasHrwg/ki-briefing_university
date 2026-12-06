@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="kicker-light">Einrichtung · Schritt 0 von 5</p>
+<h1>Willkommen beim KI-Briefing</h1>
+<p class="lead">In fünf kurzen Schritten ist das Tool für Ihre Hochschule bereit. Zuerst legen Sie den Zugang für die Redaktion an.</p>
+<form method="post" action="/setup" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="token" value="{{ token }}">
+  <label>Benutzername <input name="username" required minlength="3" maxlength="60" pattern="[A-Za-z0-9._-]{3,60}" autocomplete="username"></label>
+  <label>Passwort (mindestens 12 Zeichen) <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+  <label>Passwort wiederholen <input type="password" name="password2" required minlength="12" autocomplete="new-password"></label>
+  <button type="submit" class="btn-lg">Zugang anlegen und weiter</button>
+</form>
+<p class="hint-text">Diese Seite ist nur mit dem Einmal-Link erreichbar und verschwindet, sobald der Zugang angelegt ist.</p>
+{% endblock %}

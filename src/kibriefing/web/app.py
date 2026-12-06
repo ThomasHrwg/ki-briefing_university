@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import logging
+import os
 import re
+import secrets
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -12,7 +15,7 @@ from urllib.parse import quote
 # escape dient nur zum Erzeugen von XML, nicht zum Parsen.
 from xml.sax.saxutils import escape as xml_escape  # nosec B406
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -20,8 +23,17 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.middleware.sessions import SessionMiddleware
 
-from kibriefing.branding import AREA_EMOJI, RELEVANCE_EMOJI, brand_css, make_brand, read_logo
-from kibriefing.config import AREAS, Settings, get_settings
+from kibriefing.branding import (
+    AREA_EMOJI,
+    MAX_LOGO_BYTES,
+    RELEVANCE_EMOJI,
+    brand_css,
+    logo_type,
+    make_brand,
+    normalize_color,
+    read_logo,
+)
+from kibriefing.config import AREAS, SECRET_FIELDS, STATES, Settings, env_locked, get_settings, save_overrides
 from kibriefing.delivery import manage_link, send_mail
 from kibriefing.i18n import AREA_LABELS, lang_or_default, t
 from kibriefing.models import (
@@ -42,6 +54,7 @@ from kibriefing.security.auth import (
     client_bucket,
     csrf_token,
     csrf_valid,
+    hash_password,
     new_token,
     rate_limited,
     read_manage_token,
@@ -56,6 +69,34 @@ CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
     "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 )
+
+
+SETUP_URL_FILE = "setup-url.txt"
+MAX_BODY_BYTES = 1_000_000
+
+
+def _prepare_setup_token(settings: Settings, session_factory: sessionmaker) -> str | None:
+    """Solange es keinen Redaktionszugang gibt, schützt ein Einmal-Token die Ersteinrichtung.
+
+    So kann niemand, der den Server zufällig zuerst erreicht, den Zugang übernehmen.
+    Die Adresse steht im Log und in data_dir/setup-url.txt (nur für den Eigentümer lesbar).
+    """
+    path = settings.data_dir / SETUP_URL_FILE
+    with session_factory() as db:
+        if db.scalar(select(AdminUser)) is not None:
+            path.unlink(missing_ok=True)  # alter Link (z. B. Zugang per CLI angelegt) ist ungültig
+            return None
+    token = secrets.token_urlsafe(24)
+    url = f"{settings.base_url}/setup?token={token}"
+    try:
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(url + "\n")
+    except OSError:
+        pass
+    log.warning("Ersteinrichtung: Bitte im Browser öffnen: %s", url)
+    return token_hash(token)
 
 
 def create_app(settings: Settings | None = None, session_factory: sessionmaker | None = None) -> FastAPI:
@@ -73,10 +114,16 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         https_only=settings.cookie_secure,
     )
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    app.state.setup_token_hash = _prepare_setup_token(settings, session_factory)
     templates = Jinja2Templates(directory=str(HERE / "templates"))
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
+        # Formulare und Logo sind klein: große Uploads früh abweisen (Schutz vor Speicher-/Plattenfüllung)
+        length = request.headers.get("content-length", "")
+        if request.method == "POST" and (not length.isdigit() and "chunked" in request.headers.get(
+                "transfer-encoding", "") or (length.isdigit() and int(length) > MAX_BODY_BYTES)):
+            return Response("Anfrage zu groß", status_code=413)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -108,6 +155,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             "institution": settings.institution_name,
             "csrf": csrf_token(request.session),
             "has_logo": make_brand(settings.brand_color, settings.logo_file).has_logo,
+            "setup_done": settings.setup_done,
             "rel_emoji": RELEVANCE_EMOJI,
             "area_emoji": AREA_EMOJI,
         }
@@ -559,6 +607,172 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         db.add(Source(**entry, custom=True, language=settings.default_language))
         db.commit()
         return RedirectResponse("/admin/sources", 303)
+
+    # ------------------------------------------------------------------ Einrichtung
+
+    def setup_open(db: Session) -> bool:
+        return app.state.setup_token_hash is not None and db.scalar(select(AdminUser)) is None
+
+    def setup_token_ok(token: str | None) -> bool:
+        expected = app.state.setup_token_hash
+        return bool(token) and expected is not None and hmac.compare_digest(token_hash(token[:200]), expected)
+
+    @app.get("/setup", response_class=HTMLResponse)
+    def setup_page(request: Request, token: str | None = None, db: Session = Depends(get_db)):
+        if not setup_open(db) or not setup_token_ok(token):
+            raise HTTPException(status_code=404)
+        return render(request, "setup_start.html", settings.default_language, token=token)
+
+    @app.post("/setup", response_class=HTMLResponse)
+    def setup_create_admin(
+        request: Request, db: Session = Depends(get_db), csrf: str = Form(""), token: str = Form(""),
+        username: str = Form(""), password: str = Form(""), password2: str = Form(""),
+    ):
+        require_csrf(request, csrf)
+        if not setup_open(db) or not setup_token_ok(token):
+            raise HTTPException(status_code=404)
+        username = username.strip()
+        error = None
+        if not re.fullmatch(r"[A-Za-z0-9._-]{3,60}", username):
+            error = "Benutzername: 3 bis 60 Zeichen, nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich."
+        elif password != password2:
+            error = "Die Passwörter stimmen nicht überein."
+        else:
+            try:
+                pw_hash = hash_password(password[:1000])
+            except ValueError as exc:
+                error = str(exc)
+        if error:
+            return render(request, "setup_start.html", settings.default_language, 400, token=token, error=error)
+        user = AdminUser(username=username, password_hash=pw_hash)
+        db.add(user)
+        db.commit()
+        app.state.setup_token_hash = None
+        (settings.data_dir / SETUP_URL_FILE).unlink(missing_ok=True)
+        request.session.clear()
+        request.session["admin_id"] = user.id
+        csrf_token(request.session)
+        return RedirectResponse("/admin/einrichtung/1", 303)
+
+    def wizard_render(request: Request, step: int, admin: AdminUser, db: Session, status_code: int = 200, **ctx):
+        order = ["offiziell", "netzwerk", "wissenschaft", "preprint", "fachmedium", "anbieter"]
+        sources = sorted(db.scalars(select(Source)), key=lambda x: (
+            order.index(x.category) if x.category in order else 99, x.name.lower())) if step == 5 else []
+        locked = {f: env_locked(f) for f in (
+            "institution_name", "state", "profile", "base_url", "default_language", "brand_color", "logo_file",
+            "llm_provider", "llm_model", "llm_base_url", "llm_api_key", "smtp_host", "smtp_port", "smtp_user",
+            "smtp_password", "smtp_starttls", "mail_from")}
+        return render(request, "admin_setup.html", settings.default_language, status_code, admin=admin, step=step,
+                      s=settings, states=STATES, locked=locked,
+                      wizard_groups=[(c, [x for x in sources if x.category == c])
+                                     for c in dict.fromkeys(x.category for x in sources)],
+                      has_secret={f: bool(getattr(settings, f).get_secret_value()) for f in SECRET_FIELDS}, **ctx)
+
+    @app.get("/admin/einrichtung/{step}", response_class=HTMLResponse)
+    def wizard(request: Request, step: int, admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db),
+               ok: int = 0):
+        if not 1 <= step <= 6:
+            raise HTTPException(status_code=404)
+        return wizard_render(request, step, admin, db, message="Gespeichert." if ok else None)
+
+    @app.post("/admin/einrichtung/testmail", response_class=HTMLResponse)
+    def wizard_testmail(request: Request, admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db),
+                        csrf: str = Form(""), to: str = Form("")):
+        require_csrf(request, csrf)
+        to = to.strip()
+        if not EMAIL_RE.match(to):
+            return wizard_render(request, 4, admin, db, 400, error="Bitte eine gültige Adresse für die Testmail.")
+        try:
+            send_mail(settings, to, f"Testmail · {t(settings.default_language, 'title')}",
+                      "Der Mailversand des KI-Briefings funktioniert.")
+        except Exception as exc:  # noqa: BLE001 - Fehler des Mailservers verständlich anzeigen
+            log.warning("Testmail fehlgeschlagen: %s", type(exc).__name__)
+            detail = str(exc).splitlines()[0][:160] if str(exc) else type(exc).__name__
+            return wizard_render(request, 4, admin, db, 400, error=f"Testmail fehlgeschlagen: {detail}")
+        return wizard_render(request, 4, admin, db, message=f"Testmail an {to} verschickt.")
+
+    @app.post("/admin/einrichtung/{step}", response_class=HTMLResponse)
+    async def wizard_save(request: Request, step: int, admin: AdminUser = Depends(require_admin),
+                          db: Session = Depends(get_db), logo: UploadFile | None = File(None)):
+        form = await request.form()
+        require_csrf(request, str(form.get("csrf", "")))
+        if not 1 <= step <= 5:
+            raise HTTPException(status_code=404)
+
+        def text(name: str) -> str:
+            if env_locked(name):  # gesperrte Felder sendet der Browser nicht mit: aktuellen Wert nehmen
+                value = getattr(settings, name, "")
+                return str(value).lower() if isinstance(value, bool) else str(value)
+            value = form.get(name, "")
+            return value if isinstance(value, str) else ""
+
+        updates: dict[str, object] = {}
+        try:
+            if step == 1:
+                if text("state") and text("state") not in STATES:
+                    raise ValueError("Unbekanntes Bundesland")
+                if not text("institution_name").strip():
+                    raise ValueError("Bitte den Namen der Hochschule angeben")
+                if text("default_language") not in ("de", "en"):
+                    raise ValueError("Unbekannte Sprache")
+                updates = {"institution_name": text("institution_name"), "state": text("state"),
+                           "profile": text("profile"), "base_url": text("base_url"),
+                           "default_language": text("default_language")}
+            elif step == 2:
+                color = text("brand_color").strip().lower()
+                if normalize_color(color) != color:
+                    raise ValueError("Farbe bitte als Hex-Wert, z. B. #1a56b8")
+                updates["brand_color"] = color
+                if text("remove_logo") == "yes":
+                    updates["logo_file"] = ""
+                elif logo is not None and logo.filename:
+                    data = await logo.read(MAX_LOGO_BYTES + 1)
+                    mime = logo_type(data)
+                    if len(data) > MAX_LOGO_BYTES or mime is None:
+                        raise ValueError("Logo bitte als PNG oder JPEG, höchstens 300 KB")
+                    target = settings.data_dir / ("logo.png" if mime == "image/png" else "logo.jpg")
+                    target.write_bytes(data)
+                    updates["logo_file"] = str(target)
+            elif step == 3:
+                if text("llm_provider") not in ("none", "ollama", "openai_compatible", "anthropic"):
+                    raise ValueError("Unbekannter Anbieter")
+                if text("llm_model") and not re.fullmatch(r"[\w.:/@-]{1,100}", text("llm_model")):
+                    raise ValueError("Modellname enthält ungültige Zeichen")
+                llm_url = text("llm_base_url").strip()
+                if llm_url and not llm_url.startswith(("http://", "https://")):
+                    raise ValueError("Adresse des Sprachmodells muss mit http:// oder https:// beginnen")
+                updates = {"llm_provider": text("llm_provider"), "llm_model": text("llm_model"),
+                           "llm_base_url": llm_url}
+                if text("llm_api_key"):
+                    updates["llm_api_key"] = text("llm_api_key")
+            elif step == 4:
+                mail_from = text("mail_from").strip()
+                if mail_from and not EMAIL_RE.match(mail_from):
+                    raise ValueError("Absenderadresse ist ungültig")
+                host = text("smtp_host").strip()
+                if host and not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", host):
+                    raise ValueError("Mailserver bitte als Hostname, z. B. smtp.hs-beispiel.de")
+                updates = {"smtp_host": host, "smtp_port": int(text("smtp_port") or 587),
+                           "smtp_user": text("smtp_user"), "smtp_starttls": text("smtp_starttls") == "yes",
+                           "mail_from": mail_from}
+                if text("smtp_password"):
+                    updates["smtp_password"] = text("smtp_password")
+            elif step == 5:
+                enabled = {int(v) for v in form.getlist("enabled") if isinstance(v, str) and v.isdigit()}
+                for src in db.scalars(select(Source)):
+                    src.enabled = src.id in enabled
+                db.commit()
+                updates = {"setup_done": True}
+            updates = {k: v for k, v in updates.items() if not env_locked(k)}
+            if updates:
+                save_overrides(settings, updates)
+            make_brand.cache_clear()
+        except ValueError as exc:
+            message = str(exc).splitlines()[0][:200]
+            if "validation error" in message:
+                message = "Bitte die Eingaben prüfen: " + str(exc).splitlines()[-2].strip()[:150]
+            return wizard_render(request, step, admin, db, 400, error=message)
+        return RedirectResponse(f"/admin/einrichtung/{step + 1}?ok=1", 303)
 
     return app
 

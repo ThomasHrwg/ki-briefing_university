@@ -52,7 +52,8 @@ def cmd_init() -> int:
         has_admin = db.scalar(select(AdminUser)) is not None
     print(f"Datenbank bereit: {settings.data_dir}")
     if not has_admin:
-        return cmd_add_admin(None)
+        print("Beim nächsten Start ('kibriefing run') erscheint ein Einmal-Link zur Einrichtung im Browser.")
+        print("Alternativ: 'kibriefing add-admin' legt den Redaktionszugang auf der Kommandozeile an.")
     return 0
 
 
@@ -117,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     parser = argparse.ArgumentParser(prog="kibriefing", description="KI-Briefing für Hochschulen")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("init", help="Datenbank anlegen, Quellen übernehmen, Redaktionszugang anlegen")
+    sub.add_parser("init", help="Datenbank anlegen und Quellen übernehmen")
     run = sub.add_parser("run", help="Web-Oberfläche und Zeitsteuerung starten")
     run.add_argument("--host", default="127.0.0.1")
     run.add_argument("--port", type=int, default=8000)

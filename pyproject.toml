@@ -51,7 +51,7 @@ select = ["E", "F", "W", "I", "B", "S", "UP"]
 ignore = ["S101"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Form", "fastapi.Query"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Form", "fastapi.Query", "fastapi.File"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]

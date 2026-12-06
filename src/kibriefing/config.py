@@ -14,6 +14,12 @@ from typing import Literal
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+STATES: tuple[str, ...] = (
+    "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen",
+    "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen", "Rheinland-Pfalz", "Saarland",
+    "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen",
+)
+
 AREAS: tuple[str, ...] = (
     "leitung",
     "lehre",
@@ -36,6 +42,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     default_language: Literal["de", "en"] = "de"
     timezone: str = "Europe/Berlin"
+    setup_done: bool = False  # wird vom Einrichtungsassistenten gesetzt
 
     # Erscheinungsbild
     brand_color: str = "#4f46e5"  # Hausfarbe als Hex, wird bei Bedarf für Kontrast abgedunkelt
@@ -81,16 +88,87 @@ class Settings(BaseSettings):
     @field_validator("base_url")
     @classmethod
     def _strip_slash(cls, v: str) -> str:
-        return v.rstrip("/")
+        v = v.strip().rstrip("/")
+        if not v.startswith(("http://", "https://")) or any(ch.isspace() for ch in v):
+            raise ValueError("Adresse muss mit http:// oder https:// beginnen und darf keine Leerzeichen enthalten")
+        return v
+
+    @field_validator("institution_name", "profile", "llm_model", "smtp_host", "smtp_user", "mail_from")
+    @classmethod
+    def _short_text(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) > 200 or any(ord(ch) < 32 for ch in v):
+            raise ValueError("Text zu lang oder mit Steuerzeichen")
+        return v
+
+    @field_validator("smtp_port")
+    @classmethod
+    def _port(cls, v: int) -> int:
+        if not 1 <= v <= 65535:
+            raise ValueError("Ungültiger Port")
+        return v
 
     @property
     def database_url(self) -> str:
         return f"sqlite:///{(self.data_dir / 'kibriefing.sqlite3').as_posix()}"
 
 
+OVERRIDES_FILE = "settings.env"
+# Nur diese Werte darf der Einrichtungsassistent im Browser ändern.
+EDITABLE_FIELDS: tuple[str, ...] = (
+    "institution_name", "state", "profile", "base_url", "default_language", "setup_done",
+    "brand_color", "logo_file",
+    "llm_provider", "llm_model", "llm_base_url", "llm_api_key",
+    "smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_starttls", "mail_from",
+)
+SECRET_FIELDS = {"llm_api_key", "smtp_password"}
+
+
+def env_locked(field: str) -> bool:
+    """True, wenn der Wert per Umgebungsvariable fest vorgegeben ist (hat Vorrang vor dem Assistenten)."""
+    return f"KIB_{field.upper()}" in {k.upper() for k in os.environ}
+
+
+def _env_quote(value: str) -> str:
+    if any(ch in value for ch in "\r\n\x00"):
+        raise ValueError("Zeilenumbrüche und Steuerzeichen sind nicht erlaubt")
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def save_overrides(settings: Settings, updates: dict[str, object]) -> None:
+    """Prüft Änderungen, speichert sie in data_dir/settings.env (nur Eigentümer lesbar) und übernimmt sie live."""
+    from dotenv import dotenv_values
+
+    unknown = set(updates) - set(EDITABLE_FIELDS)
+    if unknown:
+        raise ValueError(f"Nicht änderbar: {sorted(unknown)}")
+    current = {f: getattr(settings, f) for f in EDITABLE_FIELDS}
+    plain = {k: (v.get_secret_value() if isinstance(v, SecretStr) else v) for k, v in {**current, **updates}.items()}
+    validated = Settings(**plain, data_dir=settings.data_dir, secret_key=settings.secret_key, _env_file=None)
+    path = settings.data_dir / OVERRIDES_FILE
+    stored = {k: v for k, v in dotenv_values(path).items() if v is not None} if path.exists() else {}
+    for field in updates:
+        value = getattr(validated, field)
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        stored[f"KIB_{field.upper()}"] = str(raw).lower() if isinstance(raw, bool) else str(raw)
+    lines = ["# Vom Einrichtungsassistenten geschrieben. Umgebungsvariablen haben Vorrang."]
+    lines += [f"{key}={_env_quote(val)}" for key, val in sorted(stored.items())]
+    tmp = path.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    os.replace(tmp, path)
+    for field in updates:
+        setattr(settings, field, getattr(validated, field))
+
+
 @lru_cache
 def get_settings() -> Settings:
     s = Settings()
+    overrides = s.data_dir / OVERRIDES_FILE
+    if overrides.exists():
+        # Reihenfolge: .env < data/settings.env < Umgebungsvariablen
+        s = Settings(_env_file=(".env", overrides))
     s.data_dir.mkdir(parents=True, exist_ok=True)
     if not s.secret_key.get_secret_value():
         s.secret_key = SecretStr(_load_or_create_secret(s.data_dir / "secret.key"))

@@ -12,7 +12,8 @@ if not exist .env (
   powershell -NoProfile -Command "(Get-Content .env.example) -replace '^KIB_COOKIE_SECURE=true','KIB_COOKIE_SECURE=false' -replace '^KIB_BASE_URL=.*','KIB_BASE_URL=\"http://127.0.0.1:8000\"' | Set-Content .env"
 )
 if not exist data\kibriefing.sqlite3 .venv\Scripts\kibriefing.exe init
-start "" http://127.0.0.1:8000/admin
+rem Beim ersten Start oeffnet sich der Einrichtungsassistent (Einmal-Link), danach die Redaktion.
+start "" /b powershell -NoProfile -Command "Start-Sleep 3; $u='http://127.0.0.1:8000/admin'; if (Test-Path data\setup-url.txt) { $u = Get-Content data\setup-url.txt -TotalCount 1 }; Start-Process $u"
 .venv\Scripts\kibriefing.exe run --host 127.0.0.1 --port 8000
 exit /b 0
 :error
