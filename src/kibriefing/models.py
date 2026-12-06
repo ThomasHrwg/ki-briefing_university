@@ -56,7 +56,7 @@ class Source(Base):
     name: Mapped[str] = mapped_column(String(200))
     url: Mapped[str] = mapped_column(String(500))
     kind: Mapped[str] = mapped_column(String(10))  # "rss" | "html"
-    # offiziell | netzwerk | wissenschaft | preprint | fachmedium
+    # offiziell | netzwerk | wissenschaft | preprint | fachmedium | anbieter
     category: Mapped[str] = mapped_column(String(40))
     areas: Mapped[list[str]] = mapped_column(JSON, default=list)
     selectors: Mapped[dict] = mapped_column(JSON, default=dict)

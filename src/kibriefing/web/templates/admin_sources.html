@@ -21,7 +21,7 @@
   <label>Adresse (https://…) <input name="url" type="url" required maxlength="500"></label>
   <div class="row">
     <label>Art <select name="kind"><option value="rss">RSS/Atom-Feed</option><option value="html">News-Liste (HTML)</option></select></label>
-    <label>Kategorie <select name="category">{% for c in ['offiziell','netzwerk','wissenschaft','preprint','fachmedium'] %}<option>{{ c }}</option>{% endfor %}</select></label>
+    <label>Kategorie <select name="category">{% for c in ['offiziell','netzwerk','wissenschaft','preprint','fachmedium','anbieter'] %}<option>{{ c }}</option>{% endfor %}</select></label>
   </div>
   <fieldset><legend>Bereiche</legend>{% for a in all_areas %}<label class="check"><input type="checkbox" name="areas" value="{{ a }}"> {{ area_labels[a] }}</label>{% endfor %}</fieldset>
   <label>Nur für HTML: CSS-Selektor je Meldung <input name="item_selector" maxlength="200" placeholder="article"></label>

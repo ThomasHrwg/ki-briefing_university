@@ -7,6 +7,8 @@
 # areas: leitung, lehre, studierende, recht, it_datenschutz, didaktik, forschung_transfer
 #
 # status: "ungeprüft" heißt, Adresse/Selektoren sind noch nicht live verifiziert.
+#         "adresse-amtlich" heißt, die Feed-Adresse stammt von der offiziellen RSS-Übersichtsseite.
+#         "feed-geprüft" heißt, der Feed wurde abgerufen und ist gültig.
 #         Das Tool prüft jede Quelle beim Einrichten (`kibriefing check-sources`).
 
 sources:
@@ -40,12 +42,12 @@ sources:
 
   - key: hrk-presse
     name: Hochschulrektorenkonferenz (HRK) – Pressemitteilungen
-    url: https://www.hrk.de/presse/pressemitteilungen/
-    kind: html
+    url: https://www.hrk.de/rss-feed-en/rss.xml
+    kind: rss
     category: netzwerk
+    language: en
     areas: [leitung, lehre, recht, forschung_transfer]
-    selectors: {item: ".news-list-item, article", title: "h2, h3", link: "a", date: "time, .date"}
-    status: ungeprüft
+    status: feed-geprüft  # RSS 2.0, Dezember 2026 abgerufen (englische Fassung)
 
   - key: hfd-news
     name: Hochschulforum Digitalisierung
@@ -91,3 +93,214 @@ sources:
     category: fachmedium
     areas: [recht, it_datenschutz]
     status: ungeprüft
+
+  # ---------------------------------------------------------------- A Politik und Recht
+  - key: bfdi-presse
+    name: Bundesbeauftragte für den Datenschutz (BfDI) – Pressemitteilungen
+    url: https://www.bfdi.bund.de/DE/BfDI/Presse/Pressemitteilungen/pressemitteilungen_node.html
+    kind: html
+    category: offiziell
+    areas: [it_datenschutz, recht]
+    selectors: {item: "table tbody tr", title: "td a", link: "td a", date: "td"}
+    status: ungeprüft  # kein RSS-Feed; Liste ist eine Tabelle (Datum, Titel)
+
+  - key: bsi-presse
+    name: BSI – Presse, Kurzmeldungen und Veranstaltungen
+    url: https://www.bsi.bund.de/SiteGlobals/Functions/RSSFeed/RSSNewsfeed/RSSNewsfeed_Presse_Veranstaltungen.xml?nn=910128
+    kind: rss
+    category: offiziell
+    areas: [it_datenschutz]
+    status: adresse-amtlich
+
+  - key: bnetza-presse
+    name: Bundesnetzagentur – Pressemitteilungen (KI-Aufsicht)
+    url: https://www.bundesnetzagentur.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/RSSNewsfeed_Pressemitteilungen.xml?nn=693926
+    kind: rss
+    category: offiziell
+    areas: [recht, it_datenschutz, leitung]
+    status: adresse-amtlich  # enthält auch Energie/Telekommunikation; das Sprachmodell filtert auf KI
+
+  - key: edpb-news
+    name: Europäischer Datenschutzausschuss (EDPB) – News
+    url: https://www.edpb.europa.eu/news_en
+    kind: html
+    category: offiziell
+    language: en
+    areas: [it_datenschutz, recht]
+    selectors: {item: "article, .views-row", title: "h4, h3, h2", link: "a", date: "time, .date"}
+    status: ungeprüft
+
+  - key: tlfdi-presse
+    name: Thüringer Landesbeauftragter für den Datenschutz (TLfDI) – Presse
+    url: https://www.tlfdi.de/presse/
+    kind: html
+    category: offiziell
+    areas: [it_datenschutz, recht]
+    selectors: {item: "article, .news-list-item, li", title: "a", link: "a"}
+    status: ungeprüft  # Landesbehörde: an das eigene Bundesland anpassen
+
+  # ---------------------------------------------------------------- B Hochschulwelt
+  - key: kmk-presse
+    name: Kultusministerkonferenz (KMK) – Pressemitteilungen
+    url: https://www.kmk.org/aktuelles/pressemitteilungen.html
+    kind: html
+    category: offiziell
+    areas: [leitung, lehre, recht]
+    selectors: {item: "article, .news-item", title: "h2, h3", link: "a", date: "time, .date"}
+    status: ungeprüft
+
+  - key: wissenschaftsrat-presse
+    name: Wissenschaftsrat – Pressemitteilungen
+    url: https://www.wissenschaftsrat.de/DE/Aktuelles/Pressemitteilungen/pressemitteilungen_node.html
+    kind: html
+    category: offiziell
+    areas: [leitung, forschung_transfer, lehre]
+    selectors: {item: "table tbody tr, .teaser", title: "a", link: "a", date: "td, .date"}
+    status: ungeprüft
+
+  - key: stifterverband
+    name: Stifterverband – Aktuelles
+    url: https://www.stifterverband.org/presse
+    kind: html
+    category: netzwerk
+    areas: [leitung, lehre, forschung_transfer]
+    selectors: {item: "article, .teaser", title: "h2, h3", link: "a", date: "time"}
+    status: ungeprüft
+
+  - key: dzhw
+    name: DZHW – Deutsches Zentrum für Hochschul- und Wissenschaftsforschung
+    url: https://www.dzhw.eu/services/presse
+    kind: html
+    category: wissenschaft
+    areas: [leitung, studierende, lehre]
+    selectors: {item: "article, .news-item", title: "h2, h3, a", link: "a", date: "time, .date"}
+    status: ungeprüft
+
+  - key: forschung-und-lehre
+    name: Forschung & Lehre (Deutscher Hochschulverband)
+    url: https://www.forschung-und-lehre.de/
+    kind: html
+    category: fachmedium
+    areas: [lehre, forschung_transfer, leitung]
+    selectors: {item: "article", title: "h2, h3", link: "a", date: "time"}
+    status: ungeprüft
+
+  - key: che
+    name: CHE Centrum für Hochschulentwicklung – News
+    url: https://www.che.de/news/
+    kind: html
+    category: netzwerk
+    areas: [leitung, lehre, studierende]
+    selectors: {item: "article", title: "h2, h3", link: "a", date: "time"}
+    status: ungeprüft
+
+  # ---------------------------------------------------------------- C International
+  - key: jisc-ai
+    name: Jisc National Centre for AI in Tertiary Education (UK)
+    url: https://nationalcentreforai.jiscinvolve.org/wp/feed/
+    kind: rss
+    category: netzwerk
+    language: en
+    areas: [lehre, didaktik, it_datenschutz, studierende]
+    status: ungeprüft  # WordPress-Standardfeed
+
+  - key: educause-teaching
+    name: EDUCAUSE Review – Teaching and Learning (USA)
+    url: https://er.educause.edu/channels/teaching-learning/rss
+    kind: rss
+    category: netzwerk
+    language: en
+    areas: [lehre, didaktik]
+    status: adresse-amtlich
+
+  - key: unesco-ai-education
+    name: UNESCO – KI in der Bildung
+    url: https://www.unesco.org/en/digital-education/artificial-intelligence
+    kind: html
+    category: offiziell
+    language: en
+    areas: [leitung, lehre, didaktik]
+    selectors: {item: "article, .card", title: "h3, h2", link: "a", date: "time"}
+    status: ungeprüft
+
+  - key: oecd-ai
+    name: OECD.AI Policy Observatory – News
+    url: https://oecd.ai/en/news
+    kind: html
+    category: offiziell
+    language: en
+    areas: [leitung, recht, forschung_transfer]
+    selectors: {item: "article, .card", title: "h3, h2", link: "a", date: "time"}
+    status: ungeprüft
+
+  # ---------------------------------------------------------------- D Anbieter (abgeschaltet, viel Rauschen)
+  - key: openai-news
+    name: OpenAI – News
+    url: https://openai.com/news/rss.xml
+    kind: rss
+    category: anbieter
+    language: en
+    areas: [it_datenschutz, didaktik]
+    enabled: false
+    status: ungeprüft
+
+  - key: anthropic-news
+    name: Anthropic – News
+    url: https://www.anthropic.com/news
+    kind: html
+    category: anbieter
+    language: en
+    areas: [it_datenschutz, didaktik]
+    selectors: {item: "a[href^='/news/']", title: "h3, h2, span", link: "a"}
+    enabled: false
+    status: ungeprüft  # kein offizieller RSS-Feed
+
+  - key: google-ai-blog
+    name: Google – AI Blog
+    url: https://blog.google/technology/ai/rss/
+    kind: rss
+    category: anbieter
+    language: en
+    areas: [it_datenschutz, didaktik]
+    enabled: false
+    status: ungeprüft
+
+  - key: mistral-news
+    name: Mistral AI – News
+    url: https://mistral.ai/news
+    kind: html
+    category: anbieter
+    language: en
+    areas: [it_datenschutz]
+    selectors: {item: "article, a[href*='/news/']", title: "h2, h3", link: "a"}
+    enabled: false
+    status: ungeprüft
+
+  # ---------------------------------------------------------------- E Fachmedien (abgeschaltet, viel Rauschen)
+  - key: heise
+    name: heise online
+    url: https://www.heise.de/rss/heise-atom.xml
+    kind: rss
+    category: fachmedium
+    areas: [it_datenschutz]
+    enabled: false
+    status: ungeprüft  # Gesamtfeed; das Sprachmodell filtert auf KI
+
+  - key: the-decoder
+    name: The Decoder
+    url: https://the-decoder.de/feed/
+    kind: rss
+    category: fachmedium
+    areas: [it_datenschutz, didaktik]
+    enabled: false
+    status: ungeprüft
+
+  - key: t3n
+    name: t3n
+    url: https://t3n.de/rss.xml
+    kind: rss
+    category: fachmedium
+    areas: [it_datenschutz]
+    enabled: false
+    status: ungeprüft
+

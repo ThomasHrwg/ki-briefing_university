@@ -133,3 +133,17 @@ def test_build_messages_contains_institution(db, settings):
     story = _story(db)
     system, _ = build_messages(story, settings)
     assert "HAW Test" in system
+
+
+def test_shipped_source_list_is_valid():
+    from pathlib import Path
+
+    from kibriefing.pipeline.ingest import load_sources_file, validate_source_entry
+
+    entries = load_sources_file(Path(__file__).parent.parent / "config" / "sources.yaml")
+    keys = [e["key"] for e in entries]
+    assert len(keys) == len(set(keys)) and len(entries) >= 30
+    for entry in entries:
+        validate_source_entry(entry)
+    # Anbieter-Blogs und allgemeine Fachmedien sind ab Werk aus (Rauschen)
+    assert all(e.get("enabled") is False for e in entries if e["category"] == "anbieter")

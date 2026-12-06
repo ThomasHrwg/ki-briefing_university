@@ -21,7 +21,7 @@ from kibriefing.sources.adapters import RawItem, RobotsCache, parse_feed, parse_
 log = logging.getLogger(__name__)
 
 VALID_KINDS = {"rss", "html"}
-VALID_CATEGORIES = {"offiziell", "netzwerk", "wissenschaft", "preprint", "fachmedium"}
+VALID_CATEGORIES = {"offiziell", "netzwerk", "wissenschaft", "preprint", "fachmedium", "anbieter"}
 
 
 def load_sources_file(path: Path) -> list[dict]:
