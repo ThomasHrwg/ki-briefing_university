@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from datetime import timedelta
 
 from sqlalchemy import delete, select
@@ -30,6 +31,27 @@ def run_pipeline(db: Session, settings: Settings) -> dict:
         db.commit()
     log.info("Pipeline: %s neue Meldungen, %s neue Stories, %s Entwürfe", new_items, new_stories, drafted)
     return {"items": new_items, "stories": new_stories, "drafted": drafted}
+
+
+PIPELINE_LOCK = threading.Lock()
+LAST_RUN: dict = {}
+
+
+def run_pipeline_exclusive(factory: sessionmaker, settings: Settings) -> bool:
+    """Startet einen Abruf, außer es läuft schon einer. Gibt False zurück, wenn belegt."""
+    if not PIPELINE_LOCK.acquire(blocking=False):
+        return False
+    try:
+        LAST_RUN.update(running=True, started=utcnow(), result=None, error=None)
+        with factory() as db:
+            LAST_RUN["result"] = run_pipeline(db, settings)
+    except Exception as exc:  # noqa: BLE001 - Fehler anzeigen statt Dienst zu stoppen
+        log.exception("Abruf fehlgeschlagen")
+        LAST_RUN["error"] = type(exc).__name__
+    finally:
+        LAST_RUN.update(running=False, finished=utcnow())
+        PIPELINE_LOCK.release()
+    return True
 
 
 def cleanup(db: Session, settings: Settings) -> None:
@@ -61,7 +83,8 @@ def start_scheduler(factory: sessionmaker, settings: Settings):
 
     scheduler = BackgroundScheduler(timezone=settings.timezone)
     # Abruf alle 2 Stunden zwischen 5 und 21 Uhr, Versand jede Stunde zur vollen Stunde.
-    scheduler.add_job(with_db(run_pipeline), "cron", hour="5-21/2", minute=5, id="pipeline")
+    scheduler.add_job(run_pipeline_exclusive, "cron", args=[factory, settings], hour="5-21/2", minute=5,
+                      id="pipeline")
     scheduler.add_job(with_db(deliver_due), "cron", minute=0, id="deliver")
     scheduler.add_job(with_db(cleanup), "cron", hour=3, minute=30, id="cleanup")
     scheduler.start()

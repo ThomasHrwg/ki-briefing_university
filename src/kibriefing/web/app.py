@@ -516,8 +516,21 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         stories = list(db.scalars(
             select(Story).where(Story.status == status).order_by(Story.created_at.desc()).limit(100)
         ))
+        from kibriefing.jobs import LAST_RUN
+
         return render(request, "admin_stories.html", settings.default_language, admin=admin, stories=stories,
-                      status=status)
+                      status=status, last_run=LAST_RUN)
+
+    @app.post("/admin/fetch")
+    def admin_fetch(request: Request, csrf: str = Form(""), admin: AdminUser = Depends(require_admin)):
+        import threading
+
+        from kibriefing.jobs import PIPELINE_LOCK, run_pipeline_exclusive
+
+        require_csrf(request, csrf)
+        if not PIPELINE_LOCK.locked():
+            threading.Thread(target=run_pipeline_exclusive, args=(session_factory, settings), daemon=True).start()
+        return RedirectResponse("/admin?status=neu", 303)
 
     @app.post("/admin/story/{story_id}")
     def admin_story(

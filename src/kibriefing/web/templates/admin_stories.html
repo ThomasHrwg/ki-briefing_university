@@ -1,7 +1,18 @@
 {% extends "admin_base.html" %}
 {% block admin %}
-<h1>{% if status == 'neu' %}Zur Freigabe{% elif status == 'freigegeben' %}Freigegeben{% else %}Verworfen{% endif %} <span class="tag">{{ stories|length }}</span></h1>
-{% if not stories %}<p>Keine Meldungen.</p>{% endif %}
+<div class="admin-head">
+  <h1>{% if status == 'neu' %}Zur Freigabe{% elif status == 'freigegeben' %}Freigegeben{% else %}Verworfen{% endif %} <span class="tag">{{ stories|length }}</span></h1>
+  {% if status == 'neu' %}
+  <form method="post" action="/admin/fetch" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" {% if last_run.running %}disabled{% endif %}>{{ 'Abruf läuft …' if last_run.running else 'Jetzt abrufen' }}</button>
+  </form>
+  {% endif %}
+</div>
+{% if status == 'neu' and last_run.running %}<p class="alert" role="status">Die Quellen werden gerade abgerufen. Das dauert ein bis zwei Minuten, danach die Seite neu laden.</p>
+{% elif status == 'neu' and last_run.result %}<p class="alert" role="status">Letzter Abruf: {{ last_run.result['items'] }} neue Meldungen, {{ last_run.result['stories'] }} neue Themen.</p>
+{% elif status == 'neu' and last_run.error %}<p class="alert alert-error" role="alert">Der letzte Abruf ist fehlgeschlagen ({{ last_run.error }}). Details stehen im Terminal.</p>{% endif %}
+{% if not stories %}<p>Keine Meldungen.{% if status == 'neu' %} Mit „Jetzt abrufen“ holen Sie die neuesten Meldungen sofort.{% endif %}</p>{% endif %}
 {% for s in stories %}
 <form method="post" action="/admin/story/{{ s.id }}" class="card story-edit">
   <input type="hidden" name="csrf" value="{{ csrf }}">

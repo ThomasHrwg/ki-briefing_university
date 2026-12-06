@@ -171,3 +171,29 @@ def test_locked_fields_do_not_block_step(client, admin, settings, monkeypatch):
     assert r.status_code == 303 and settings.brand_color == "#0b8fd6"
     page = client.get("/admin/einrichtung/5").text
     assert 'href="/admin/sources" aria-current' not in page
+
+
+def test_fetch_button_runs_pipeline_once(client, admin, monkeypatch):
+    import kibriefing.jobs as jobs
+
+    calls = []
+    monkeypatch.setattr(jobs, "run_pipeline", lambda db, s: calls.append(1) or {"items": 3, "stories": 2, "drafted": 2})
+    _login(client)
+    page = client.get("/admin")
+    assert "Jetzt abrufen" in page.text
+    assert client.post("/admin/fetch", data={"csrf": "x"}).status_code == 403
+    r = client.post("/admin/fetch", data={"csrf": csrf_from(page.text)}, follow_redirects=False)
+    assert r.status_code == 303
+    for _ in range(50):
+        if not jobs.PIPELINE_LOCK.locked() and calls:
+            break
+        import time
+        time.sleep(0.05)
+    assert calls == [1]
+    assert "3 neue Meldungen" in client.get("/admin").text
+    # Während ein Abruf läuft, startet kein zweiter
+    jobs.PIPELINE_LOCK.acquire()
+    try:
+        assert jobs.run_pipeline_exclusive(None, None) is False
+    finally:
+        jobs.PIPELINE_LOCK.release()
