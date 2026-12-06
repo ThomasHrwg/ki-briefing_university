@@ -15,7 +15,7 @@ import logging
 from typing import Literal, Protocol
 
 import httpx
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from kibriefing.config import AREAS, Settings
 from kibriefing.models import Story
@@ -183,11 +183,14 @@ def make_client(settings: Settings) -> LLMClient | None:
 def fallback_draft(story: Story) -> StoryDraft:
     """Ohne Sprachmodell: Titel und Text der ersten Quelle, Bewertung bleibt der Redaktion überlassen."""
     first = story.items[0]
+    headline = first.title.strip()
+    if len(headline) < 3:
+        headline = f"Meldung von {first.source.name}"
     summary = first.summary or first.title
     if len(summary) < 10:
         summary = (summary + " (ohne Kurztext)").strip()
     return StoryDraft(
-        headline=first.title[:200],
+        headline=headline[:200],
         summary=summary[:800],
         impact="Noch nicht bewertet. Bitte in der Redaktion ergänzen.",
         relevance="mittel",
@@ -202,7 +205,7 @@ def draft_story(story: Story, settings: Settings, client: LLMClient | None) -> N
         system, user = build_messages(story, settings)
         try:
             draft = StoryDraft.model_validate(json.loads(client.complete_json(system, user)))
-        except (LLMError, httpx.HTTPError, json.JSONDecodeError, ValidationError, KeyError, StopIteration) as exc:
+        except Exception as exc:  # noqa: BLE001 - jede fehlerhafte Antwort führt zum neutralen Entwurf
             log.warning("KI-Aufbereitung für Story %s fehlgeschlagen: %s", story.id, type(exc).__name__)
     ai = draft is not None
     draft = draft or fallback_draft(story)

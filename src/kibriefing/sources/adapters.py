@@ -144,7 +144,14 @@ class RobotsCache:
                     origin + "/robots.txt", user_agent=self.user_agent, timeout=self.timeout, max_bytes=500_000
                 )
                 parser.parse(result.body.decode("utf-8", "replace").splitlines())
-            except (FetchError, UnsafeURLError):
+            except FetchError as exc:
+                if exc.status in (401, 403):
+                    # RFC 9309: Zugriff auf robots.txt verweigert -> alles gesperrt
+                    parser = urllib.robotparser.RobotFileParser()
+                    parser.disallow_all = True
+                else:
+                    parser = None
+            except UnsafeURLError:
                 parser = None
             self._cache[origin] = parser
         parser = self._cache[origin]

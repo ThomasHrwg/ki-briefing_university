@@ -167,18 +167,21 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             if sub is None:
                 sub = Subscriber(email=email)
                 db.add(sub)
-            for key, value in prefs.items():
-                setattr(sub, key, value)
+                # Nur bei neuer Anmeldung übernehmen: Dritte sollen offene Anmeldungen nicht umstellen können.
+                for key, value in prefs.items():
+                    setattr(sub, key, value)
+            sub.created_at = utcnow()  # Aufräumfrist beginnt mit dem neuen Link
             raw, hashed = new_token()
             sub.confirm_token_hash = hashed
             sub.confirm_token_expires = utcnow() + timedelta(hours=settings.token_valid_hours)
             db.commit()
             link = f"{settings.base_url}/confirm?token={raw}"
             try:
-                send_mail(settings, email, t(lang, "mail_confirm_subject"), t(lang, "mail_confirm_body", link=link))
+                body = t(lang, "mail_confirm_body", link=link, hours=settings.token_valid_hours)
+                send_mail(settings, email, t(lang, "mail_confirm_subject"), body)
             except Exception as exc:  # noqa: BLE001 - Mailfehler dürfen nicht nach außen dringen
                 log.error("Bestätigungsmail konnte nicht gesendet werden: %s", type(exc).__name__)
-        return render(request, "message.html", lang, message=t(lang, "check_mail"))
+        return render(request, "message.html", lang, message=t(lang, "check_mail", hours=settings.token_valid_hours))
 
     def _find_by_confirm_token(db: Session, token: str | None) -> Subscriber | None:
         if not token or len(token) > 100:
@@ -352,15 +355,15 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         title = f"{t(settings.default_language, 'title')} {settings.institution_name}"
         parts = [
             '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>',
-            f"<title>{xml_escape(title)}</title>",
-            f"<link>{xml_escape(settings.base_url)}/</link><description>KI-Briefing</description>",
+            f"<title>{xml_text(title)}</title>",
+            f"<link>{xml_text(settings.base_url)}/</link><description>KI-Briefing</description>",
         ]
         for s in stories:
             link = s.items[0].url if s.items else settings.base_url
             body = f"{s.summary}\n\n{s.impact}"
             parts.append(
-                f"<item><title>{xml_escape(s.headline)}</title><link>{xml_escape(link)}</link>"
-                f"<guid isPermaLink=\"false\">kib-{s.id}</guid><description>{xml_escape(body)}</description></item>"
+                f"<item><title>{xml_text(s.headline)}</title><link>{xml_text(link)}</link>"
+                f"<guid isPermaLink=\"false\">kib-{s.id}</guid><description>{xml_text(body)}</description></item>"
             )
         parts.append("</channel></rss>")
         return Response("".join(parts), media_type="application/rss+xml; charset=utf-8")
@@ -509,6 +512,14 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         return RedirectResponse("/admin/sources", 303)
 
     return app
+
+
+_XML_INVALID = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def xml_text(value: str) -> str:
+    """Escaped Text für XML und entfernt Steuerzeichen, die XML 1.0 verbietet."""
+    return xml_escape(_XML_INVALID.sub("", value))
 
 
 def erase_subscriber(db: Session, sub: Subscriber) -> None:

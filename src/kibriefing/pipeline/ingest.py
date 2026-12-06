@@ -7,6 +7,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
+import soupsieve
 import yaml
 from rapidfuzz import fuzz
 from sqlalchemy import select
@@ -14,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from kibriefing.config import AREAS, Settings
 from kibriefing.models import Item, Source, Story, utcnow
-from kibriefing.security.safe_http import FetchError, UnsafeURLError, safe_get, validate_url
+from kibriefing.security.safe_http import FetchError, safe_get, validate_url
 from kibriefing.sources.adapters import RawItem, RobotsCache, parse_feed, parse_html_list
 
 log = logging.getLogger(__name__)
@@ -43,8 +44,14 @@ def validate_source_entry(entry: dict) -> None:
     if unknown:
         raise ValueError(f"Unbekannte Bereiche {unknown} bei {entry['key']}")
     validate_url(entry["url"])
-    if entry["kind"] == "html" and not (entry.get("selectors") or {}).get("item"):
+    selectors = entry.get("selectors") or {}
+    if entry["kind"] == "html" and not selectors.get("item"):
         raise ValueError(f"HTML-Quelle {entry['key']} braucht selectors.item")
+    for name, css in selectors.items():
+        try:
+            soupsieve.compile(css)
+        except Exception as exc:  # noqa: BLE001 - soupsieve wirft eigene Fehlertypen
+            raise ValueError(f"Ungültiger CSS-Selektor '{name}' bei {entry['key']}") from exc
 
 
 def sync_sources(db: Session, entries: list[dict]) -> None:
@@ -88,8 +95,8 @@ def ingest_all(db: Session, settings: Settings, fetcher=fetch_source) -> int:
     for src in db.scalars(select(Source).where(Source.enabled.is_(True))):
         try:
             raw_items = fetcher(src, settings, robots)
-        except (FetchError, UnsafeURLError, ValueError) as exc:
-            src.last_error = str(exc)[:300]
+        except Exception as exc:  # noqa: BLE001 - eine kaputte Quelle darf die anderen nicht blockieren
+            src.last_error = (str(exc) or type(exc).__name__)[:300]
             log.warning("Quelle %s: %s", src.key, exc)
             db.commit()
             continue
@@ -143,7 +150,8 @@ def cluster_items(db: Session, settings: Settings) -> int:
             db.add(best)
             db.flush()
             new_stories += 1
-        else:
+        elif best.status == "neu":
+            # Bereiche nur vor der Freigabe erweitern; freigegebene Stories ändert nur die Redaktion.
             best.areas = sorted(set(best.areas) | set(item.source.areas))
         item.story_id = best.id
         candidates.append((best, title))

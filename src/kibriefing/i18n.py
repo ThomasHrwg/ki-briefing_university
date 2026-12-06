@@ -41,7 +41,7 @@ TEXT = {
         "terms": "Nutzungsbedingungen",
         "submit": "Abonnieren",
         "check_mail": "Fast geschafft. Falls die Adresse neu ist, haben wir dir eine E-Mail mit einem "
-        "Bestätigungslink geschickt. Der Link ist 48 Stunden gültig.",
+        "Bestätigungslink geschickt. Der Link ist {hours} Stunden gültig.",
         "confirm_title": "Abonnement bestätigen",
         "confirm_button": "Jetzt bestätigen",
         "confirmed": "Danke! Dein Abonnement ist aktiv.",
@@ -73,7 +73,7 @@ TEXT = {
         "mail_subject": "KI-Briefing {institution}: {count} neue Meldungen",
         "mail_confirm_subject": "Bitte bestätige dein KI-Briefing-Abonnement",
         "mail_confirm_body": "Hallo,\n\nbitte bestätige dein Abonnement des KI-Briefings über diesen Link:\n{link}\n\n"
-        "Der Link ist 48 Stunden gültig. Wenn du das nicht warst, ignoriere diese E-Mail einfach; "
+        "Der Link ist {hours} Stunden gültig. Wenn du das nicht warst, ignoriere diese E-Mail einfach; "
         "deine Adresse wird dann nach wenigen Tagen automatisch gelöscht.",
         "mail_footer": "Einstellungen ändern oder abmelden: {link}",
     },
@@ -94,7 +94,7 @@ TEXT = {
         "terms": "Terms of use",
         "submit": "Subscribe",
         "check_mail": "Almost done. If this address is new, we have sent you an email with a confirmation link. "
-        "The link is valid for 48 hours.",
+        "The link is valid for {hours} hours.",
         "confirm_title": "Confirm subscription",
         "confirm_button": "Confirm now",
         "confirmed": "Thank you! Your subscription is active.",
@@ -126,7 +126,7 @@ TEXT = {
         "mail_subject": "AI Briefing {institution}: {count} new items",
         "mail_confirm_subject": "Please confirm your AI Briefing subscription",
         "mail_confirm_body": "Hello,\n\nplease confirm your AI Briefing subscription using this link:\n{link}\n\n"
-        "The link is valid for 48 hours. If this wasn't you, simply ignore this email; "
+        "The link is valid for {hours} hours. If this wasn't you, simply ignore this email; "
         "your address will be deleted automatically after a few days.",
         "mail_footer": "Change settings or unsubscribe: {link}",
     },

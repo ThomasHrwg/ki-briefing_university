@@ -28,6 +28,10 @@ class UnsafeURLError(ValueError):
 class FetchError(RuntimeError):
     """Abruf fehlgeschlagen (Netzwerk, Status, Größe)."""
 
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
 
 @dataclass(frozen=True)
 class FetchResult:
@@ -152,7 +156,7 @@ def safe_get(
                 current = urljoin(current, location)
                 continue
             if response.status_code >= 400:
-                raise FetchError(f"HTTP-Status {response.status_code}")
+                raise FetchError(f"HTTP-Status {response.status_code}", status=response.status_code)
             return FetchResult(
                 url=current,
                 status=response.status_code,

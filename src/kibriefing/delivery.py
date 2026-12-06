@@ -28,8 +28,10 @@ LOOKBACK_DAYS = 8
 
 _env = Environment(
     loader=PackageLoader("kibriefing", "web/templates"),
-    autoescape=select_autoescape(["html", "txt"], default=True),
+    autoescape=select_autoescape(["html"], default=True),
 )
+# Klartext-Mail: kein HTML-Escaping, sonst werden Links mit "&" unbrauchbar.
+_text_env = Environment(loader=PackageLoader("kibriefing", "web/templates"), autoescape=False)  # noqa: S701  # nosec B701
 
 
 def area_preferences(db: Session, subscriber_id: int) -> Counter:
@@ -97,7 +99,7 @@ def render_briefing(settings: Settings, sub: Subscriber, stories: list[Story]) -
     }
     subject = t(lang, "mail_subject", institution=settings.institution_name, count=len(stories))
     html = _env.get_template("mail_briefing.html").render(ctx)
-    text = _env.get_template("mail_briefing.txt").render(ctx)
+    text = _text_env.get_template("mail_briefing.txt").render(ctx)
     return subject, text, html
 
 

@@ -58,7 +58,6 @@ def cmd_init() -> int:
 
 def cmd_check_sources() -> int:
     from kibriefing.pipeline.ingest import fetch_source
-    from kibriefing.security.safe_http import FetchError, UnsafeURLError
     from kibriefing.sources.adapters import RobotsCache
 
     settings, factory = _db()
@@ -70,8 +69,8 @@ def cmd_check_sources() -> int:
                 n = len(fetch_source(src, settings, robots))
                 state = "OK" if n else "LEER (Selektoren prüfen)"
                 failed += 0 if n else 1
-            except (FetchError, UnsafeURLError, ValueError) as exc:
-                state, failed = f"FEHLER: {exc}", failed + 1
+            except Exception as exc:  # noqa: BLE001 - Prüfung soll alle Quellen durchlaufen
+                state, failed = f"FEHLER: {exc or type(exc).__name__}", failed + 1
                 n = 0
             flag = "" if src.enabled else " [abgeschaltet]"
             print(f"{src.name}{flag}: {state} ({n} Meldungen)")
@@ -109,7 +108,8 @@ def cmd_run(host: str, port: int) -> int:
     start_scheduler(factory, settings)
     app = create_app(settings, factory)
     # proxy_headers: hinter dem Reverse Proxy der Hochschule die echte Client-Adresse für Rate Limiting nutzen.
-    uvicorn.run(app, host=host, port=port, proxy_headers=True, forwarded_allow_ips=settings.trusted_proxies, server_header=False)
+    uvicorn.run(app, host=host, port=port, proxy_headers=True, forwarded_allow_ips=settings.trusted_proxies,
+                server_header=False)
     return 0
 
 
