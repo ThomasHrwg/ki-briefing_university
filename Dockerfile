@@ -1,5 +1,5 @@
 # Zentraler Betrieb an der Hochschule. Läuft ohne Root-Rechte, Dateisystem schreibgeschützt außer /data.
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
@@ -7,7 +7,7 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 RUN pip install --no-cache-dir --no-deps .
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 RUN useradd --create-home --uid 10001 kib && mkdir /data && chown kib /data
 COPY --from=build /usr/local /usr/local
 COPY config /app/config
