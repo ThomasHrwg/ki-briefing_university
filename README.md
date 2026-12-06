@@ -22,6 +22,9 @@ Ein Open-Source-Tool, das Hochschulen täglich ein kompaktes Briefing zu generat
 1. [uv installieren](https://docs.astral.sh/uv/getting-started/installation/) (einmalig)
 2. Code als ZIP herunterladen und entpacken
 3. Doppelklick auf `start/start-mac.command` (macOS) bzw. `start/start-windows.bat` (Windows), unter Linux `start/start-mac-linux.sh`
+   *macOS blockiert Dateien aus dem Internet („Apple konnte nicht überprüfen …“).* Dann auf „Fertig“ klicken und im Terminal starten:
+   `cd ~/Downloads/ki-briefing_university-main && bash start/start-mac-linux.sh`
+   (oder Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“).
 4. Der Browser öffnet den Einrichtungsassistenten: Redaktionszugang, Hochschule, Aussehen, Sprachmodell, Mailversand, Quellen. Alles lässt sich später unter „Einstellungen“ ändern.
 
 ## Zentraler Betrieb an der Hochschule
