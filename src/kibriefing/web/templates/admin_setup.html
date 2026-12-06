@@ -49,12 +49,15 @@
   <fieldset><legend>Welches Sprachmodell soll die Meldungen vorformulieren?{{ lock('llm_provider') }}</legend>
     {% for value, label, hint in [
       ('none', 'Ohne Sprachmodell', 'Nur Überschrift und Quelle, die Redaktion schreibt selbst.'),
+      ('gemini', 'Google Gemini', 'Schlüssel von aistudio.google.com/apikey (beginnt mit AIza). Modell und Adresse trägt das Tool selbst ein.'),
+      ('openai', 'OpenAI (ChatGPT)', 'Schlüssel von platform.openai.com (beginnt mit sk-). Das ChatGPT-Abo gilt dafür nicht.'),
+      ('anthropic', 'Claude (Anthropic)', 'Schlüssel von console.anthropic.com (beginnt mit sk-ant-).'),
       ('ollama', 'Lokal mit Ollama', 'Läuft auf eigenem Rechner oder Server, keine Daten verlassen die Hochschule.'),
-      ('openai_compatible', 'Hochschul-KI oder kompatibler Dienst', 'Zum Beispiel ein KI-Dienst des Rechenzentrums oder Landes.'),
-      ('anthropic', 'Claude (Anthropic)', 'Cloud-Dienst; es werden nur öffentliche Quelltexte übermittelt.')] %}
-    <label class="check option"><input type="radio" name="llm_provider" value="{{ value }}" {% if s.llm_provider == value %}checked{% endif %} {{ dis('llm_provider') }}> <span><strong>{{ label }}</strong><br><span class="hint-text">{{ hint }}</span></span></label>
+      ('openai_compatible', 'Hochschul-KI oder anderer kompatibler Dienst', 'Zum Beispiel ein KI-Dienst des Rechenzentrums oder Landes. Modell und Adresse unten eintragen.')] %}
+    <label class="check option"><input type="radio" name="llm_provider" value="{{ value }}" {% if llm_choice == value %}checked{% endif %} {{ dis('llm_provider') }}> <span><strong>{{ label }}</strong><br><span class="hint-text">{{ hint }}</span></span></label>
     {% endfor %}
   </fieldset>
+  <p class="hint-text">Die Felder Modell und Adresse brauchen Sie nur bei Ollama oder einer Hochschul-KI. Bei Gemini, OpenAI und Claude können Sie sie leer lassen.</p>
   <div class="row">
     <label>Modell{{ lock('llm_model') }} <input name="llm_model" value="{{ s.llm_model }}" maxlength="100" placeholder="z. B. llama3.1, claude-opus-5-5" {{ dis('llm_model') }}></label>
     <label>Adresse (nur Ollama/Hochschul-KI){{ lock('llm_base_url') }} <input name="llm_base_url" value="{{ s.llm_base_url }}" maxlength="200" placeholder="http://localhost:11434" {{ dis('llm_base_url') }}></label>

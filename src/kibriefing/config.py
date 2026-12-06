@@ -123,6 +123,22 @@ EDITABLE_FIELDS: tuple[str, ...] = (
 )
 SECRET_FIELDS = {"llm_api_key", "smtp_password"}
 
+# Voreinstellungen für bekannte Cloud-Dienste mit OpenAI-kompatibler Schnittstelle:
+# Auswahlwert -> (Adresse, Standardmodell, Modell-Präfixe, Schlüssel-Präfix)
+LLM_PRESETS = {
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash", ("gemini-",), "AIza"),
+    "openai": ("https://api.openai.com/v1", "gpt-5-mini", ("gpt-", "o"), "sk-"),
+}
+
+
+def llm_choice(settings) -> str:
+    """Welche Auswahl im Assistenten aktiv ist (Voreinstellung erkennt man an der Adresse)."""
+    if settings.llm_provider == "openai_compatible":
+        for name, (url, *_rest) in LLM_PRESETS.items():
+            if settings.llm_base_url.rstrip("/") == url:
+                return name
+    return settings.llm_provider
+
 
 def env_locked(field: str) -> bool:
     """True, wenn der Wert per Umgebungsvariable fest vorgegeben ist (hat Vorrang vor dem Assistenten)."""

@@ -233,3 +233,19 @@ def test_llm_key_must_match_provider(client, admin, settings):
     r = _post_step(client, 3, {"llm_provider": "openai_compatible", "llm_model": "x",
                                "llm_base_url": "https://example.org/v1", "llm_api_key": "sk-ant-abc"})
     assert r.status_code == 400
+
+
+def test_llm_presets_fill_address_and_model(client, admin, settings):
+    _login(client)
+    ok = _post_step(client, 3, {"llm_provider": "gemini", "llm_model": "Gemini", "llm_base_url": "",
+                                "llm_api_key": "AIzaTestSchluessel"})
+    assert ok.status_code == 303
+    assert settings.llm_provider == "openai_compatible" and settings.llm_model == "gemini-3.5-flash"
+    assert settings.llm_base_url == "https://generativelanguage.googleapis.com/v1beta/openai"
+    page = client.get("/admin/einrichtung/3").text
+    assert 'value="gemini" checked' in page
+    bad = _post_step(client, 3, {"llm_provider": "openai", "llm_model": "", "llm_base_url": ""})
+    assert bad.status_code == 400 and "passt nicht zu OpenAI" in bad.text
+    ok = _post_step(client, 3, {"llm_provider": "anthropic", "llm_model": "gemini-3.5-flash", "llm_base_url": "",
+                                "llm_api_key": "sk-ant-x"})
+    assert ok.status_code == 303 and settings.llm_provider == "anthropic" and settings.llm_model == ""

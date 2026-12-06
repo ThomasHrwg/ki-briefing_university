@@ -34,7 +34,17 @@ from kibriefing.branding import (
     normalize_color,
     read_logo,
 )
-from kibriefing.config import AREAS, SECRET_FIELDS, STATES, Settings, env_locked, get_settings, save_overrides
+from kibriefing.config import (
+    AREAS,
+    LLM_PRESETS,
+    SECRET_FIELDS,
+    STATES,
+    Settings,
+    env_locked,
+    get_settings,
+    llm_choice,
+    save_overrides,
+)
 from kibriefing.delivery import manage_link, send_mail
 from kibriefing.i18n import AREA_LABELS, lang_or_default, t
 from kibriefing.models import (
@@ -707,7 +717,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                       s=settings, states=STATES, locked=locked,
                       wizard_groups=[(c, [x for x in sources if x.category == c])
                                      for c in dict.fromkeys(x.category for x in sources)],
-                      has_secret={f: bool(getattr(settings, f).get_secret_value()) for f in SECRET_FIELDS}, **ctx)
+                      has_secret={f: bool(getattr(settings, f).get_secret_value()) for f in SECRET_FIELDS},
+                      llm_choice=llm_choice(settings), **ctx)
 
     @app.get("/admin/einrichtung/{step}", response_class=HTMLResponse)
     def wizard(request: Request, step: int, admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db),
@@ -776,24 +787,37 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                 elif text("remove_logo") == "yes":
                     updates["logo_file"] = ""
             elif step == 3:
-                if text("llm_provider") not in ("none", "ollama", "openai_compatible", "anthropic"):
+                choice = text("llm_provider")
+                if choice not in ("none", "ollama", "openai_compatible", "anthropic", *LLM_PRESETS):
                     raise ValueError("Unbekannter Anbieter")
                 if text("llm_model") and not re.fullmatch(r"[\w.:/@-]{1,100}", text("llm_model")):
                     raise ValueError("Modellname enthält ungültige Zeichen")
                 llm_url = text("llm_base_url").strip()
+                model = text("llm_model").strip()
+                key = text("llm_api_key") or settings.llm_api_key.get_secret_value()
+                if choice in LLM_PRESETS:
+                    llm_url, default_model, prefixes, key_prefix = LLM_PRESETS[choice]
+                    if not model.lower().startswith(prefixes):
+                        model = default_model
+                    if key and not key.startswith(key_prefix):
+                        name = "Google Gemini" if choice == "gemini" else "OpenAI"
+                        raise ValueError(f"Dieser Schlüssel passt nicht zu {name}. Bitte den Schlüssel neu einfügen "
+                                         "oder den passenden Anbieter wählen.")
+                    choice = "openai_compatible"
+                elif choice == "anthropic" and not model.lower().startswith("claude"):
+                    model = ""  # Standardmodell von Claude
                 if llm_url and not llm_url.startswith(("http://", "https://")):
                     raise ValueError("Adresse des Sprachmodells muss mit http:// oder https:// beginnen")
-                provider = text("llm_provider")
+                provider = choice
                 if provider in ("ollama", "openai_compatible") and not llm_url:
                     raise ValueError("Für diesen Anbieter bitte die Adresse eintragen, "
                                      "z. B. https://generativelanguage.googleapis.com/v1beta/openai für Gemini")
-                key = text("llm_api_key") or settings.llm_api_key.get_secret_value()
                 if provider == "anthropic" and key and not key.startswith("sk-ant-"):
                     raise ValueError("Dieser Schlüssel stammt nicht von Anthropic. Für Gemini, OpenAI oder eine "
                                      "Hochschul-KI bitte „Hochschul-KI oder kompatibler Dienst“ wählen.")
                 if provider == "openai_compatible" and key.startswith("sk-ant-"):
                     raise ValueError("Das ist ein Anthropic-Schlüssel. Bitte „Claude (Anthropic)“ wählen.")
-                updates = {"llm_provider": provider, "llm_model": text("llm_model"),
+                updates = {"llm_provider": provider, "llm_model": model,
                            "llm_base_url": llm_url}
                 if text("llm_api_key"):
                     updates["llm_api_key"] = text("llm_api_key")
