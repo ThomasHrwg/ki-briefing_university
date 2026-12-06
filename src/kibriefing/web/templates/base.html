@@ -14,7 +14,7 @@
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">{{ t('skip') }}</a>
   <header class="top">
-    {% if has_logo %}<img class="logo" src="/brand/logo?v={{ brand_v }}" alt="{{ institution }}">{% endif %}
+    {% if has_logo %}<a href="/" class="logo-link"><img class="logo" src="/brand/logo?v={{ brand_v }}" alt="{{ institution }}"></a>{% endif %}
     <a class="brand" href="/">{{ t('title') }}</a>
     {% if not has_logo %}<span class="inst">{{ institution }}</span>{% endif %}
     <div class="a11y-bar" role="group" hidden aria-label="{{ t('display') }}">
