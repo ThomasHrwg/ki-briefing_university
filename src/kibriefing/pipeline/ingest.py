@@ -74,6 +74,10 @@ def sync_sources(db: Session, entries: list[dict]) -> None:
     db.commit()
 
 
+MAX_NEW_PER_RUN = 15  # pro Quelle und Lauf; verhindert eine Flut alter Meldungen beim ersten Abruf
+MAX_AGE_DAYS = 21
+
+
 def fetch_source(src: Source, settings: Settings, robots: RobotsCache) -> list[RawItem]:
     if not robots.allowed(src.url):
         raise FetchError("robots.txt verbietet den Abruf")
@@ -101,9 +105,14 @@ def ingest_all(db: Session, settings: Settings, fetcher=fetch_source) -> int:
             db.commit()
             continue
         known = set(db.scalars(select(Item.url).where(Item.source_id == src.id)))
+        cutoff = utcnow() - timedelta(days=MAX_AGE_DAYS)
+        added = 0
         for raw in raw_items:
-            if raw.url in known:
+            if raw.url in known or raw.published_at < cutoff:
                 continue
+            if added >= MAX_NEW_PER_RUN:
+                break
+            added += 1
             known.add(raw.url)
             db.add(
                 Item(

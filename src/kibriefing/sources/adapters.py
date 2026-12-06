@@ -95,12 +95,62 @@ def parse_feed(body: bytes, base_url: str) -> list[RawItem]:
     return items
 
 
+_SKIP_CONTAINERS = ("nav", "header", "footer", "aside", "script", "style", "form", "noscript")
+
+
+def _same_site(a: str, b: str) -> bool:
+    ha, hb = urlsplit(a).hostname or "", urlsplit(b).hostname or ""
+    return ha.removeprefix("www.") == hb.removeprefix("www.")
+
+
+def auto_detect_items(soup: BeautifulSoup, base_url: str, limit: int = 30) -> list[RawItem]:
+    """Findet Meldungen ohne Selektoren: Links mit aussagekräftigem Text im Hauptbereich derselben Website.
+
+    Navigation, Kopf- und Fußzeile werden ignoriert. Die Redaktion sortiert Unpassendes aus.
+    """
+    for tag in soup.find_all(_SKIP_CONTAINERS):
+        tag.decompose()
+    root = soup.find("main") or soup.find(attrs={"role": "main"}) or soup.body or soup
+    now = datetime.now(UTC)
+    base_path = urlsplit(base_url).path.rstrip("/")
+    seen: set[str] = set()
+    items: list[RawItem] = []
+    for a in root.find_all("a", href=True):
+        link = safe_link(base_url, a.get("href"))
+        title = clean_text(a.get_text(" "), MAX_TITLE)
+        if not link or link in seen or not 25 <= len(title) <= 250 or not _same_site(link, base_url):
+            continue
+        path = urlsplit(link).path.rstrip("/")
+        if path in ("", base_path) or "page=" in link or "/tag/" in path or "/kategorie/" in path:
+            continue
+        seen.add(link)
+        published = None
+        parent = a
+        for _ in range(4):
+            parent = parent.parent
+            if parent is None:
+                break
+            time_node = parent.find("time")
+            if time_node is not None:
+                published = _parse_date(time_node.get("datetime") or time_node.get_text(" "))
+                break
+        items.append(RawItem(url=link, title=title, summary="", published_at=min(published or now, now)))
+        if len(items) >= limit:
+            break
+    return items
+
+
 def parse_html_list(body: bytes, base_url: str, selectors: dict) -> list[RawItem]:
-    """Liest eine News-Liste. selectors: item (Pflicht), title, link, date, summary (CSS-Selektoren)."""
+    """Liest eine News-Liste. selectors: item (Pflicht), title, link, date, summary (CSS-Selektoren).
+
+    item: "auto" oder Selektoren, die nichts finden -> automatische Erkennung.
+    """
     item_sel = selectors.get("item")
     if not item_sel:
         raise ValueError("HTML-Quelle braucht mindestens den Selektor 'item'")
     soup = BeautifulSoup(body, "html.parser")
+    if item_sel == "auto":
+        return auto_detect_items(soup, base_url)
     now = datetime.now(UTC)
     items: list[RawItem] = []
     for node in soup.select(item_sel)[:50]:
@@ -123,6 +173,8 @@ def parse_html_list(body: bytes, base_url: str, selectors: dict) -> list[RawItem
             if summary_node is not None:
                 summary = clean_text(summary_node.get_text(" "), MAX_SUMMARY)
         items.append(RawItem(url=link, title=title, summary=summary, published_at=min(published or now, now)))
+    if not items:
+        return auto_detect_items(BeautifulSoup(body, "html.parser"), base_url)
     return items
 
 

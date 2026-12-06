@@ -532,6 +532,21 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             threading.Thread(target=run_pipeline_exclusive, args=(session_factory, settings), daemon=True).start()
         return RedirectResponse("/admin?status=neu", 303)
 
+    @app.post("/admin/reject-all")
+    def admin_reject_all(request: Request, csrf: str = Form(""), confirm: str = Form(""),
+                         admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+        """Verwirft alle offenen Meldungen (z. B. nach dem ersten Abruf). Bleiben unter "Verworfen" erhalten."""
+        require_csrf(request, csrf)
+        if confirm != "ja":
+            raise HTTPException(status_code=400, detail="Bitte das Kästchen zur Bestätigung ankreuzen")
+        now = utcnow()
+        for story in db.scalars(select(Story).where(Story.status == "neu")):
+            story.status = "verworfen"
+            story.reviewed_by = admin.username
+            story.reviewed_at = now
+        db.commit()
+        return RedirectResponse("/admin?status=neu", 303)
+
     @app.post("/admin/story/{story_id}")
     def admin_story(
         request: Request,

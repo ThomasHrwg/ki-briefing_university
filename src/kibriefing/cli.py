@@ -68,7 +68,8 @@ def cmd_check_sources() -> int:
         for src in db.scalars(select(Source).order_by(Source.name)):
             try:
                 n = len(fetch_source(src, settings, robots))
-                state = "OK" if n else "LEER (Selektoren prüfen)"
+                empty = "LEER (Feed hat gerade keine Einträge)" if src.kind == "rss" else "LEER (Seite prüfen)"
+                state = "OK" if n else empty
                 failed += 0 if n else 1
             except Exception as exc:  # noqa: BLE001 - Prüfung soll alle Quellen durchlaufen
                 state, failed = f"FEHLER: {exc or type(exc).__name__}", failed + 1

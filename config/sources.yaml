@@ -3,6 +3,7 @@
 #
 # kind: rss  -> url ist ein RSS/Atom-Feed
 # kind: html -> url ist eine News-Liste; selectors beschreibt die Struktur (CSS-Selektoren)
+#              item: "auto" erkennt Meldungs-Links selbst (Navigation/Fußzeile werden ignoriert)
 # category: offiziell | netzwerk | wissenschaft | preprint | fachmedium
 # areas: leitung, lehre, studierende, recht, it_datenschutz, didaktik, forschung_transfer
 #
@@ -19,7 +20,7 @@ sources:
     category: offiziell
     language: en
     areas: [leitung, recht, it_datenschutz]
-    selectors: {item: "article", title: "h3, h2", link: "a", date: "time"}
+    selectors: {item: "auto"}
     status: ungeprüft
 
   - key: bmftr-ki
@@ -28,7 +29,7 @@ sources:
     kind: html
     category: offiziell
     areas: [leitung, forschung_transfer]
-    selectors: {item: ".teaser", title: "h2, h3", link: "a"}
+    selectors: {item: "auto"}
     status: ungeprüft
 
   - key: dsk
@@ -64,7 +65,7 @@ sources:
     kind: html
     category: netzwerk
     areas: [lehre, studierende, didaktik]
-    selectors: {item: "article, .views-row", title: "h2, h3", link: "a", date: "time"}
+    selectors: {item: "auto"}
     status: ungeprüft
 
   - key: idw-ki
@@ -127,7 +128,7 @@ sources:
     category: offiziell
     language: en
     areas: [it_datenschutz, recht]
-    selectors: {item: "article, .views-row", title: "h4, h3, h2", link: "a", date: "time, .date"}
+    selectors: {item: "auto"}
     status: ungeprüft
 
   - key: tlfdi-presse
@@ -151,20 +152,20 @@ sources:
 
   - key: wissenschaftsrat-presse
     name: Wissenschaftsrat – Pressemitteilungen
-    url: https://www.wissenschaftsrat.de/DE/Aktuelles/Pressemitteilungen/pressemitteilungen_node.html
+    url: https://www.wissenschaftsrat.de/DE/Aktuelles/Presse/Pressemitteilungen/pressemitteilungen_node.html
     kind: html
     category: offiziell
     areas: [leitung, forschung_transfer, lehre]
-    selectors: {item: "table tbody tr, .teaser", title: "a", link: "a", date: "td, .date"}
+    selectors: {item: "auto"}
     status: ungeprüft
 
   - key: stifterverband
     name: Stifterverband – Aktuelles
-    url: https://www.stifterverband.org/presse
+    url: https://www.stifterverband.org/pressemitteilungen
     kind: html
     category: netzwerk
     areas: [leitung, lehre, forschung_transfer]
-    selectors: {item: "article, .teaser", title: "h2, h3", link: "a", date: "time"}
+    selectors: {item: "auto"}
     status: ungeprüft
 
   - key: dzhw
@@ -173,7 +174,7 @@ sources:
     kind: html
     category: wissenschaft
     areas: [leitung, studierende, lehre]
-    selectors: {item: "article, .news-item", title: "h2, h3, a", link: "a", date: "time, .date"}
+    selectors: {item: "auto"}
     status: ungeprüft
 
   - key: forschung-und-lehre
@@ -187,11 +188,10 @@ sources:
 
   - key: che
     name: CHE Centrum für Hochschulentwicklung – News
-    url: https://www.che.de/news/
-    kind: html
+    url: https://www.che.de/feed/
+    kind: rss
     category: netzwerk
     areas: [leitung, lehre, studierende]
-    selectors: {item: "article", title: "h2, h3", link: "a", date: "time"}
     status: ungeprüft
 
   # ---------------------------------------------------------------- C International
@@ -220,17 +220,18 @@ sources:
     category: offiziell
     language: en
     areas: [leitung, lehre, didaktik]
-    selectors: {item: "article, .card", title: "h3, h2", link: "a", date: "time"}
-    status: ungeprüft
+    selectors: {item: "auto"}
+    status: ungeprüft  # Server bricht Verbindung ab (Test 06.12.)
+    enabled: false
 
   - key: oecd-ai
     name: OECD.AI Policy Observatory – News
-    url: https://oecd.ai/en/news
+    url: https://oecd.ai/en/wonk
     kind: html
     category: offiziell
     language: en
     areas: [leitung, recht, forschung_transfer]
-    selectors: {item: "article, .card", title: "h3, h2", link: "a", date: "time"}
+    selectors: {item: "auto"}
     status: ungeprüft
 
   # ---------------------------------------------------------------- D Anbieter (abgeschaltet, viel Rauschen)
