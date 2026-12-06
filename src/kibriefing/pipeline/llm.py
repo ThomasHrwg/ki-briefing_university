@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Literal, Protocol
 
 import httpx
@@ -122,6 +123,10 @@ class OllamaClient:
         return r.json()["message"]["content"]
 
 
+# Bekannte Cloud-Dienste: kurzes Nachdenken reicht für Zusammenfassungen und ist deutlich schneller
+_FAST_HOSTS = re.compile(r"^https://(generativelanguage\.googleapis\.com|api\.openai\.com)/")
+
+
 class OpenAICompatibleClient:
     """Für EU-Anbieter oder eigene Server mit OpenAI-kompatibler Schnittstelle."""
 
@@ -137,6 +142,7 @@ class OpenAICompatibleClient:
         body = {
             "model": self.model,
             "response_format": {"type": "json_object"},
+            **({"reasoning_effort": "low"} if _FAST_HOSTS.search(self.base) else {}),
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
         headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
@@ -210,7 +216,9 @@ def draft_story(story: Story, settings: Settings, client: LLMClient | None) -> N
         try:
             draft = StoryDraft.model_validate(json.loads(client.complete_json(system, user)))
         except Exception as exc:  # noqa: BLE001 - jede fehlerhafte Antwort führt zum neutralen Entwurf
-            log.warning("KI-Aufbereitung für Story %s fehlgeschlagen: %s", story.id, type(exc).__name__)
+            # Fehlertext hilft bei der Einrichtung; Schlüssel stehen nie in URL oder Meldung
+            log.warning("KI-Aufbereitung für Story %s fehlgeschlagen: %s %s", story.id, type(exc).__name__,
+                        str(exc)[:200])
     ai = draft is not None
     draft = draft or fallback_draft(story)
     story.headline = draft.headline

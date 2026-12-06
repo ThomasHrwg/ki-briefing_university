@@ -139,3 +139,26 @@ def test_admin_hides_stories_still_being_drafted(client, admin, db):
     assert "Fertige Meldung" in page and f"/admin/story/{pending.id}" not in page
     assert "1 neue Meldung(en) werden gerade aufbereitet" in page
     assert ready.id
+
+
+class _BrokenLLM:
+    calls = 0
+
+    def complete_json(self, system, user):
+        _BrokenLLM.calls += 1
+        raise TimeoutError("zu langsam")
+
+
+def test_pipeline_stops_asking_llm_after_repeated_failures(db, settings, monkeypatch):
+    import kibriefing.jobs as jobs
+
+    src = make_source(db)
+    for i in range(6):
+        make_story(db, [src], title=f"Meldung {i}", status="neu")
+    db.commit()
+    _BrokenLLM.calls = 0
+    monkeypatch.setattr(jobs, "ingest_all", lambda *_: 0)
+    monkeypatch.setattr(jobs, "make_client", lambda *_: _BrokenLLM())
+    result = jobs.run_pipeline(db, settings)
+    assert _BrokenLLM.calls == jobs.MAX_LLM_FAILURES
+    assert result["llm_failed"] is True

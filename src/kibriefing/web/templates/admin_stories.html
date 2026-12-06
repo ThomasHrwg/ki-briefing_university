@@ -11,6 +11,7 @@
 </div>
 {% if status == 'neu' and last_run.running %}<p class="alert" role="status">Die Quellen werden gerade abgerufen. Das dauert ein bis zwei Minuten, danach die Seite neu laden.</p>
 {% elif status == 'neu' and last_run.result %}<p class="alert" role="status">Letzter Abruf: {{ last_run.result['items'] }} neue Meldungen, {{ last_run.result['stories'] }} neue Themen.</p>
+{% if last_run.result.get('llm_failed') %}<p class="alert alert-error" role="alert">Das Sprachmodell hat nicht geantwortet. Die Meldungen sind deshalb noch ohne KI-Text. Bitte unter <a href="/admin/einrichtung/3">Einstellungen, Schritt 3</a> Anbieter und Schlüssel prüfen und dann erneut abrufen.</p>{% endif %}
 {% elif status == 'neu' and last_run.error %}<p class="alert alert-error" role="alert">Der letzte Abruf ist fehlgeschlagen ({{ last_run.error }}). Details stehen im Terminal.</p>{% endif %}
 {% if in_progress %}<p class="alert" role="status">{{ in_progress }} neue Meldung(en) werden gerade aufbereitet und erscheinen in wenigen Minuten. Bitte dann die Seite neu laden.</p>{% endif %}
 {% if skipped %}<p class="alert" role="status">{{ skipped }} ausgewählte Meldung(en) habe ich nicht freigegeben: Sie sind noch ohne KI-Aufbereitung und unbearbeitet. Bitte einzeln prüfen und ergänzen.</p>{% endif %}

@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 
 
 MAX_REDRAFT_PER_RUN = 40
+MAX_LLM_FAILURES = 3  # danach keine weiteren Anfragen in diesem Lauf (spart Wartezeit und Kosten)
 
 
 def run_pipeline(db: Session, settings: Settings) -> dict:
@@ -28,8 +29,21 @@ def run_pipeline(db: Session, settings: Settings) -> dict:
     new_stories = cluster_items(db, settings)
     client = make_client(settings)
     drafted = 0
-    for story in db.scalars(select(Story).where(Story.status == "neu", Story.headline == "")):
+    failures = 0
+    llm_failed = False
+
+    def draft(story: Story) -> None:
+        nonlocal client, failures, llm_failed
         draft_story(story, settings, client)
+        if client is not None:
+            failures = 0 if story.ai_generated else failures + 1
+            if failures >= MAX_LLM_FAILURES:
+                log.error("Sprachmodell antwortet nicht (%s Fehlschläge in Folge). Restliche Meldungen ohne KI, "
+                          "neuer Versuch beim nächsten Abruf. Bitte Einstellungen, Schritt 3 prüfen.", failures)
+                client, llm_failed = None, True
+
+    for story in db.scalars(select(Story).where(Story.status == "neu", Story.headline == "")).all():
+        draft(story)
         drafted += 1
         db.commit()
     if client is not None:
@@ -42,11 +56,13 @@ def run_pipeline(db: Session, settings: Settings) -> dict:
             .limit(MAX_REDRAFT_PER_RUN)
         ).all()
         for story in pending:
-            draft_story(story, settings, client)
+            if client is None:
+                break
+            draft(story)
             drafted += 1
             db.commit()
     log.info("Pipeline: %s neue Meldungen, %s neue Stories, %s Entwürfe", new_items, new_stories, drafted)
-    return {"items": new_items, "stories": new_stories, "drafted": drafted}
+    return {"items": new_items, "stories": new_stories, "drafted": drafted, "llm_failed": llm_failed}
 
 
 PIPELINE_LOCK = threading.Lock()
