@@ -7,6 +7,7 @@ Links werden nur übernommen, wenn sie http(s) sind.
 from __future__ import annotations
 
 import calendar
+import re
 import urllib.robotparser
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -69,6 +70,47 @@ def _parse_date(value: str | None) -> datetime | None:
             else:
                 return None
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+_MONTHS = {
+    "jan": 1, "januar": 1, "january": 1, "feb": 2, "februar": 2, "february": 2, "mär": 3, "märz": 3, "mar": 3,
+    "march": 3, "apr": 4, "april": 4, "mai": 5, "may": 5, "jun": 6, "juni": 6, "june": 6, "jul": 7, "juli": 7,
+    "july": 7, "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9, "okt": 10, "oktober": 10, "oct": 10,
+    "october": 10, "nov": 11, "november": 11, "dez": 12, "dezember": 12, "dec": 12, "december": 12,
+}
+_MONTH_RE = "|".join(sorted(_MONTHS, key=len, reverse=True))
+_DATE_PATTERNS = (
+    (re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b"), ("y", "m", "d")),
+    (re.compile(r"\b(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})\b"), ("d", "m", "y")),
+    (re.compile(rf"\b(\d{{1,2}})\.?\s+({_MONTH_RE})\.?\s+(\d{{4}})\b", re.I), ("d", "M", "y")),
+    (re.compile(rf"\b({_MONTH_RE})\.?\s+(\d{{1,2}}),?\s+(\d{{4}})\b", re.I), ("M", "d", "y")),
+)
+
+
+def date_in_text(text: str) -> tuple[datetime, str] | None:
+    """Sucht das letzte Datum in einem Text (deutsch/englisch). Gibt Datum und Fundstelle zurück."""
+    found: list[tuple[int, datetime, str]] = []
+    for pattern, order in _DATE_PATTERNS:
+        for m in pattern.finditer(text[:600]):
+            parts = dict(zip(order, m.groups(), strict=True))
+            try:
+                month = _MONTHS[parts["M"].lower()] if "M" in parts else int(parts["m"])
+                dt = datetime(int(parts["y"]), month, int(parts["d"]), tzinfo=UTC)
+            except (KeyError, ValueError):
+                continue
+            if 1990 <= dt.year <= 2100:
+                found.append((m.end(), dt, m.group(0)))
+    if not found:
+        return None
+    _, dt, raw = max(found, key=lambda f: f[0])
+    return dt, raw
+
+
+def _strip_trailing_date(title: str, raw: str) -> str:
+    """Entfernt ein angehängtes Datum aus Link-Texten wie "Titel ... 1 July 2026"."""
+    if title.endswith(raw) and len(title) - len(raw) >= 20:
+        return title[: -len(raw)].rstrip(" ,-|·–")
+    return title
 
 
 def parse_feed(body: bytes, base_url: str) -> list[RawItem]:
@@ -134,6 +176,12 @@ def auto_detect_items(soup: BeautifulSoup, base_url: str, limit: int = 30) -> li
             if time_node is not None:
                 published = _parse_date(time_node.get("datetime") or time_node.get_text(" "))
                 break
+        if published is None:
+            # Kein <time>-Element: Datum im Link-Text oder direkt daneben suchen (aussortieren alter Meldungen)
+            hit = date_in_text(title) or (date_in_text(clean_text(a.parent.get_text(" "), 600)) if a.parent else None)
+            if hit:
+                published = hit[0]
+                title = _strip_trailing_date(title, hit[1])
         items.append(RawItem(url=link, title=title, summary="", published_at=min(published or now, now)))
         if len(items) >= limit:
             break
@@ -167,6 +215,12 @@ def parse_html_list(body: bytes, base_url: str, selectors: dict) -> list[RawItem
             date_node = node.select_one(selectors["date"])
             if date_node is not None:
                 published = _parse_date(date_node.get("datetime") or date_node.get_text(" "))
+                if published is None:
+                    hit = date_in_text(clean_text(date_node.get_text(" "), 200))
+                    published = hit[0] if hit else None
+        if published is None:
+            hit = date_in_text(clean_text(node.get_text(" "), 600))
+            published = hit[0] if hit else None
         summary = ""
         if selectors.get("summary"):
             summary_node = node.select_one(selectors["summary"])

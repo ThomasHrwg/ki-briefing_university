@@ -162,3 +162,30 @@ def test_pipeline_stops_asking_llm_after_repeated_failures(db, settings, monkeyp
     result = jobs.run_pipeline(db, settings)
     assert _BrokenLLM.calls == jobs.MAX_LLM_FAILURES
     assert result["llm_failed"] is True
+
+
+def test_date_in_text_and_old_unesco_style_links_are_dated():
+    from kibriefing.sources.adapters import date_in_text
+
+    assert date_in_text("Digital Learning Week, 2-5 September 2025, Paris 1 July 2026")[0].date().isoformat() \
+        == "2026-07-01"
+    assert date_in_text("Pressemitteilung vom 3. März 2026")[0].month == 3
+    assert date_in_text("Stand: 05.11.2026")[0].day == 5
+    assert date_in_text("December 2, 2026 update")[0].day == 2
+    assert date_in_text("Version 3.5 von 2026") is None
+    page = (b"<main><a href='/en/articles/dlw-2025'>Publication Digital Learning Week 2025: AI and the future of "
+            b"education 1 July 2026</a></main>")
+    item = parse_html_list(page, "https://www.unesco.org/en/digital-education", {"item": "auto"})[0]
+    assert item.published_at.date().isoformat() == "2026-07-01"
+    assert item.title == "Publication Digital Learning Week 2025: AI and the future of education"
+
+
+def test_fallback_draft_does_not_repeat_headline(db, settings):
+    from kibriefing.pipeline.llm import draft_story
+
+    src = make_source(db)
+    story = make_story(db, [src], title="Nur ein Titel ohne Text", status="neu")
+    story.items[0].summary = "Nur ein Titel ohne Text 1 July 2026"
+    draft_story(story, settings, None)
+    assert story.summary.startswith("Noch keine Kurzfassung")
+    assert not story.ai_generated

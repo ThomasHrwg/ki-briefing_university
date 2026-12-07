@@ -26,7 +26,6 @@
   </div>
   <p class="muted"><small>Freigegebene Meldungen gehen mit dem nächsten Briefing raus. Verworfene bleiben unter „Verworfen“ und können dort noch freigegeben werden.</small></p>
 </form>
-<script src="/static/admin.js" defer></script>
 {% endif %}
 {% if not stories %}<p>Keine Meldungen.{% if status == 'neu' %} Mit „Jetzt abrufen“ holen Sie die neuesten Meldungen sofort.{% endif %}</p>{% endif %}
 {% for s in stories %}
@@ -60,4 +59,5 @@
   </div>
 </form>
 {% endfor %}
+<script src="/static/admin.js" defer></script>
 {% endblock %}

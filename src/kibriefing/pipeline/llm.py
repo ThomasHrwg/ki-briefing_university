@@ -205,9 +205,10 @@ def fallback_draft(story: Story) -> StoryDraft:
     headline = first.title.strip()
     if len(headline) < 3:
         headline = f"Meldung von {first.source.name}"
-    summary = first.summary or first.title
-    if len(summary) < 10:
-        summary = (summary + " (ohne Kurztext)").strip()
+    summary = first.summary.strip()
+    if len(summary) < 10 or summary.startswith(first.title.strip()[:60]):
+        # Ohne eigenen Text der Quelle keine Wiederholung der Überschrift, sondern ein klarer Platzhalter
+        summary = "Noch keine Kurzfassung. Wird beim nächsten Abruf mit KI ergänzt oder bitte selbst eintragen."
     return StoryDraft(
         headline=headline[:200],
         summary=summary[:800],
