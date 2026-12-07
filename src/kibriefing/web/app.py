@@ -75,6 +75,7 @@ from kibriefing.security.auth import (
 log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
 EMAIL_RE = re.compile(r"^[^@\s<>\"']{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63}$")
+RELEVANCE_LEVELS = ("hoch", "mittel", "niedrig")
 
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -521,14 +522,21 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         return RedirectResponse("/admin/login", 303)
 
     @app.get("/admin", response_class=HTMLResponse)
-    def admin_home(request: Request, status: str = "neu", skipped: int = 0, admin: AdminUser = Depends(require_admin),
-                   db: Session = Depends(get_db)):
-        if status not in ("neu", "freigegeben", "verworfen"):
+    def admin_home(request: Request, status: str = "neu", skipped: int = 0, bereich: str = "", relevanz: str = "",
+                   admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+        if status not in ("neu", "freigegeben", "verworfen", "aussortiert"):
             status = "neu"
-        stories = list(db.scalars(
-            select(Story).where(Story.status == status, Story.headline != "")
-            .order_by(Story.created_at.desc()).limit(100)
-        ))
+        bereich = bereich if bereich in AREAS else ""  # nur bekannte Werte, alles andere = kein Filter
+        relevanz = relevanz if relevanz in RELEVANCE_LEVELS else ""
+        order = ((Story.score.is_(None)), Story.score.desc(), Story.created_at.desc()) \
+            if status in ("neu", "aussortiert") else (Story.created_at.desc(),)
+        query = select(Story).where(Story.status == status, Story.headline != "")
+        if relevanz:
+            query = query.where(Story.relevance == relevanz)
+        # Bereiche liegen als JSON-Liste vor: in Python filtern, dafür etwas mehr laden
+        stories = list(db.scalars(query.order_by(*order).limit(500 if bereich else 100)))
+        if bereich:
+            stories = [x for x in stories if bereich in (x.areas or [])][:100]
         # Neue Meldungen ohne Entwurf werden gerade aufbereitet und erst danach angezeigt
         in_progress = db.scalar(
             select(func.count()).select_from(Story).where(Story.status == "neu", Story.headline == "")
@@ -536,7 +544,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         from kibriefing.jobs import LAST_RUN
 
         return render(request, "admin_stories.html", settings.default_language, admin=admin, stories=stories,
-                      status=status, last_run=LAST_RUN, in_progress=in_progress, skipped=max(0, min(skipped, 500)))
+                      status=status, last_run=LAST_RUN, in_progress=in_progress, skipped=max(0, min(skipped, 500)),
+                      min_score=settings.filter_min_score, bereich=bereich, relevanz=relevanz)
 
     @app.post("/admin/fetch")
     def admin_fetch(request: Request, csrf: str = Form(""), admin: AdminUser = Depends(require_admin)):
@@ -551,15 +560,18 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
 
     @app.post("/admin/bulk")
     def admin_bulk(request: Request, csrf: str = Form(""), action: str = Form(""),
-                   ids: list[str] = Form(default_factory=list),
+                   ids: list[str] = Form(default_factory=list), bereich: str = Form(""), relevanz: str = Form(""),
                    admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
         """Ausgewählte offene Meldungen gemeinsam freigeben oder verwerfen (Auswahl = Redaktionsentscheidung)."""
         require_csrf(request, csrf)
         if action not in ("approve", "reject"):
             raise HTTPException(status_code=400)
+        # Filter nach der Aktion beibehalten; nur bekannte Werte gelangen in die Weiterleitung
+        back = "/admin?status=neu" + (f"&bereich={bereich}" if bereich in AREAS else "") \
+            + (f"&relevanz={relevanz}" if relevanz in RELEVANCE_LEVELS else "")
         story_ids = {int(i) for i in ids[:500] if i.isascii() and i.isdigit() and len(i) < 12}
         if not story_ids:
-            return RedirectResponse("/admin?status=neu", 303)
+            return RedirectResponse(back, 303)
         now = utcnow()
         skipped = 0
         for story in db.scalars(select(Story).where(Story.status == "neu", Story.id.in_(story_ids))):
@@ -572,7 +584,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             story.reviewed_by = admin.username
             story.reviewed_at = now
         db.commit()
-        return RedirectResponse(f"/admin?status=neu&skipped={skipped}" if skipped else "/admin?status=neu", 303)
+        return RedirectResponse(f"{back}&skipped={skipped}" if skipped else back, 303)
 
     @app.post("/admin/story/{story_id}")
     def admin_story(
@@ -593,6 +605,13 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         story = db.get(Story, story_id)
         if story is None:
             raise HTTPException(status_code=404)
+        if action == "restore":
+            # Aus "Aussortiert" oder "Verworfen" zurück in die Freigabe; gilt als redaktionell entschieden
+            came_from = story.status if story.status in ("aussortiert", "verworfen") else "neu"
+            if came_from != "neu":
+                story.status, story.edited = "neu", True
+                db.commit()
+            return RedirectResponse(f"/admin?status={came_from}", 303)  # weiter sichten, wo man war
         if action not in ("approve", "reject", "save"):
             raise HTTPException(status_code=400)
         clean_areas = [a for a in dict.fromkeys(areas) if a in AREAS]
@@ -717,7 +736,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         locked = {f: env_locked(f) for f in (
             "institution_name", "state", "profile", "base_url", "default_language", "brand_color", "logo_file",
             "llm_provider", "llm_model", "llm_base_url", "llm_api_key", "smtp_host", "smtp_port", "smtp_user",
-            "smtp_password", "smtp_starttls", "mail_from")}
+            "smtp_password", "smtp_starttls", "mail_from", "filter_keywords", "filter_min_score",
+            "max_new_per_source", "max_llm_per_run")}
         return render(request, "admin_setup.html", settings.default_language, status_code, admin=admin, step=step,
                       s=settings, states=STATES, locked=locked,
                       wizard_groups=[(c, [x for x in sources if x.category == c])
@@ -839,16 +859,31 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                 if text("smtp_password"):
                     updates["smtp_password"] = text("smtp_password")
             elif step == 5:
-                enabled = {int(v) for v in form.getlist("enabled") if isinstance(v, str) and v.isdigit()}
+                def number(name: str, label: str) -> int:
+                    raw = text(name).strip()
+                    if not raw:  # leer gelassen = bisherigen Wert behalten
+                        return int(getattr(settings, name))
+                    if not (raw.isascii() and raw.isdigit() and len(raw) <= 3):
+                        raise ValueError(f"{label}: bitte eine ganze Zahl eintragen")
+                    return int(raw)
+
+                keywords = text("filter_keywords") if "filter_keywords" in form else settings.filter_keywords
+                updates = {"filter_keywords": keywords[:15000],
+                           "filter_min_score": number("filter_min_score", "Mindest-Relevanz"),
+                           "max_new_per_source": number("max_new_per_source", "Meldungen je Quelle"),
+                           "max_llm_per_run": number("max_llm_per_run", "KI-Prüfungen je Abruf"),
+                           "setup_done": True}
+                enabled = {int(v) for v in form.getlist("enabled")
+                           if isinstance(v, str) and v.isascii() and v.isdigit() and len(v) < 12}
                 for src in db.scalars(select(Source)):
                     src.enabled = src.id in enabled
-                db.commit()
-                updates = {"setup_done": True}
             updates = {k: v for k, v in updates.items() if not env_locked(k)}
             if updates:
                 save_overrides(settings, updates)
+            db.commit()  # Quellen erst speichern, wenn auch die Einstellungen gültig sind
             make_brand.cache_clear()
         except ValueError as exc:
+            db.rollback()
             message = str(exc).splitlines()[0][:200]
             if "validation error" in message:
                 message = "Bitte die Eingaben prüfen: " + str(exc).splitlines()[-2].strip()[:150]

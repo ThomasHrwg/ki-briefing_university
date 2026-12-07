@@ -30,7 +30,7 @@ footer { max-width:48rem; margin:0 auto; padding:1.25rem; color:var(--muted); fo
 a { color:var(--accent); text-underline-offset:2px; }
 .card, .story { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:1rem 1.25rem; margin:1rem 0; }
 label { display:block; margin:.6rem 0; }
-input[type=email], input[type=search], input[type=url], input:not([type]), input[type=password], select, textarea {
+input[type=email], input[type=number], input[type=search], input[type=url], input:not([type]), input[type=password], select, textarea {
   width:100%; padding:.5rem .65rem; border:1px solid #6b7385; border-radius:6px; font:inherit; color:var(--ink); background:var(--surface); }
 .row { display:flex; gap:.75rem; flex-wrap:wrap; } .row label { flex:1 1 10rem; }
 .check { display:flex; gap:.5rem; align-items:flex-start; } .check input { margin-top:.35rem; width:1.1rem; height:1.1rem; }
@@ -77,6 +77,21 @@ button { border-radius:10px; font-weight:600; }
 .rel-mittel { background:#fff1d6; color:#8a3c00; }
 .rel-niedrig { background:#e3f5e8; color:#14532d; }
 .tag { background:#eef0f4; color:#374151; }
+/* Bereichsfarben: jede Zielgruppe eigene Farbe (Kontrast mind. 6,5:1) */
+.tag.area-leitung { background:#e6ecfb; color:#1e3a8a; }
+.tag.area-lehre { background:#ede7fb; color:#5b21b6; }
+.tag.area-studierende { background:#e0f2fe; color:#075985; }
+.tag.area-recht { background:#f3ece2; color:#6b4423; }
+.tag.area-it_datenschutz { background:#e5e7eb; color:#1f2937; }
+.tag.area-didaktik { background:#fce7f3; color:#9d174d; }
+.tag.area-forschung_transfer { background:#dcf2ef; color:#115e59; }
+.filters { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin:.25rem 0 1rem; }
+.filters .filter-label { font-weight:600; margin-right:.25rem; }
+.chip { display:inline-block; padding:.3rem .75rem; border-radius:999px; border:1px solid #cbd2dc; text-decoration:none; color:inherit; font-size:.9rem; }
+.chip:hover { border-color:currentColor; }
+.chip[aria-current="true"] { border:2px solid currentColor; font-weight:700; }
+html.high-contrast .chip { background:#fff; color:#000; border:2px solid #000; }
+html.high-contrast .chip[aria-current="true"] { background:#000; color:#fff; }
 .badge.ok { background:#fff; color:#14532d; border-color:#14532d; }
 .badge.unconfirmed { border-radius:4px; border:2px dashed #d97706; background:#fffbeb; color:#7a3300; font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
 .badge.ai { background:var(--accent-soft); color:var(--accent); }
@@ -210,3 +225,5 @@ button[disabled] { opacity:.6; cursor:progress; }
 .muted { color:var(--muted); }
 /* Textfelder in der Redaktion wachsen mit dem Inhalt (admin.js; field-sizing für neuere Browser) */
 .story-edit textarea { field-sizing:content; min-height:4.5rem; overflow:hidden; resize:vertical; }
+/* Relevanzprüfung */
+.score-reason { margin:.2rem 0 .6rem; font-size:.95rem; color:var(--muted); }

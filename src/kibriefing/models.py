@@ -63,6 +63,7 @@ class Source(Base):
     language: Mapped[str] = mapped_column(String(5), default="de")
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     custom: Mapped[bool] = mapped_column(Boolean, default=False)  # von der Hochschule ergänzt
+    ai_focus: Mapped[bool] = mapped_column(Boolean, default=False)  # reine KI-Quelle: kein Stichwort-Filter
     last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     last_error: Mapped[str | None] = mapped_column(String(300))
 
@@ -102,7 +103,10 @@ class Story(Base):
     ai_generated: Mapped[bool] = mapped_column(Boolean, default=False)
     # Von der Redaktion bearbeitet: wird nie automatisch neu entworfen
     edited: Mapped[bool] = mapped_column(Boolean, default=False)
-    # Redaktionsstatus: neu -> freigegeben | verworfen
+    # Relevanzprüfung durch das Sprachmodell (0-10) mit Begründung; None = noch nicht geprüft
+    score: Mapped[int | None] = mapped_column(Integer)
+    score_reason: Mapped[str] = mapped_column(String(300), default="")
+    # Redaktionsstatus: neu -> freigegeben | verworfen; aussortiert = von der KI als wenig relevant eingestuft
     status: Mapped[str] = mapped_column(String(12), default="neu")
     reviewed_by: Mapped[str | None] = mapped_column(String(120))
     reviewed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())

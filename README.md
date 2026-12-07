@@ -69,6 +69,16 @@ Die Landesdatenschutzbehörde (voreingestellt: Thüringen) bitte an das eigene B
 
 Verbesserungen an der Quellenliste bitte per Pull Request zurückspielen, damit alle Hochschulen profitieren.
 
+## Vorfilter und Relevanzprüfung
+
+Damit die Redaktion nicht in Meldungen untergeht, filtert das Tool in drei Stufen. Alle Werte lassen sich im Einrichtungsassistenten (Schritt 5) ändern.
+
+1. **Menge begrenzen:** höchstens 5 neue Meldungen je Quelle und Abruf (`KIB_MAX_NEW_PER_SOURCE`), nicht älter als 21 Tage.
+2. **Stichwörter:** Meldungen aus allgemeinen Quellen kommen nur durch, wenn ein KI-Stichwort im Titel oder Anriss steht (`KIB_FILTER_KEYWORDS`, Komma-getrennt; leer = kein Filter). Quellen mit `ai_focus: true` sind ausgenommen.
+3. **Strenge KI-Bewertung:** Das Sprachmodell vergibt einen Relevanz-Wert von 0 bis 10 mit kurzer Begründung. Unter der Schwelle (`KIB_FILTER_MIN_SCORE`, Standard 6) landet die Meldung unter „Aussortiert“; dort lässt sie sich mit einem Klick zurückholen. Gelöscht wird nichts. Je Abruf prüft die KI höchstens 30 Meldungen (`KIB_MAX_LLM_PER_RUN`), der Rest folgt beim nächsten Abruf.
+
+In „Zur Freigabe“ lässt sich die Liste nach Relevanz und Bereich filtern; „Alle auswählen“ wirkt dann nur auf die gefilterten Meldungen.
+
 ## Sicherheit und Datenschutz
 
 Siehe [SECURITY.md](SECURITY.md) und die [Checkliste für die Abnahme](docs/abnahme-checkliste.md) durch Datenschutz und Justiziariat. Datenschutzerklärung und Nutzungsbedingungen liegen als Vorlagen bei und müssen von jeder Hochschule angepasst werden.

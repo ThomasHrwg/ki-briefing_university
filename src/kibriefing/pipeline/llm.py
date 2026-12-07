@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import time
 from typing import Literal, Protocol
@@ -32,6 +33,8 @@ class StoryDraft(BaseModel):
     summary_easy: str = Field(default="", max_length=800)
     relevance: Literal["hoch", "mittel", "niedrig"]
     areas: list[str] = Field(min_length=1, max_length=len(AREAS))
+    score: int = Field(ge=0, le=10)
+    score_reason: str = Field(default="", max_length=300)
 
     @field_validator("areas")
     @classmethod
@@ -40,6 +43,17 @@ class StoryDraft(BaseModel):
         if not cleaned:
             raise ValueError("keine gültigen Bereiche")
         return cleaned
+
+    @field_validator("score", mode="before")
+    @classmethod
+    def _round_score(cls, value: object) -> object:
+        # Modelle liefern manchmal 7.5 statt 7: runden statt den ganzen Entwurf zu verwerfen
+        return round(value) if isinstance(value, float) and math.isfinite(value) else value
+
+    @field_validator("score_reason", mode="before")
+    @classmethod
+    def _short_reason(cls, value: object) -> object:
+        return value.strip()[:300] if isinstance(value, str) else value
 
 
 DRAFT_SCHEMA = {
@@ -51,8 +65,10 @@ DRAFT_SCHEMA = {
         "summary_easy": {"type": "string"},
         "relevance": {"type": "string", "enum": ["hoch", "mittel", "niedrig"]},
         "areas": {"type": "array", "items": {"type": "string", "enum": list(AREAS)}},
+        "score": {"type": "integer", "minimum": 0, "maximum": 10},
+        "score_reason": {"type": "string"},
     },
-    "required": ["headline", "summary", "impact", "summary_easy", "relevance", "areas"],
+    "required": ["headline", "summary", "impact", "summary_easy", "relevance", "areas", "score", "score_reason"],
     "additionalProperties": False,
 }
 
@@ -73,6 +89,13 @@ Antworte nur mit einem JSON-Objekt mit diesen Feldern:
   Fachwörter erklären, höchstens 4 Sätze
 - relevance: "hoch", "mittel" oder "niedrig" für diese Hochschule
 - areas: passende Bereiche aus {areas}
+- score: ganze Zahl von 0 bis 10: Wie wichtig ist die Meldung für diese Hochschule? Bewerte streng.
+  9-10: Hochschulen müssen handeln oder sind direkt betroffen (Recht, Prüfungen, Datenschutz, Förderung, Vorgaben).
+  6-8: wichtig zu wissen für Leitung, Lehre, Verwaltung, IT oder Forschung einer Hochschule.
+  3-5: allgemein interessant, aber ohne erkennbaren Bezug zur Hochschule.
+  0-2: Werbung, Produkt- oder Firmen-News ohne Hochschulbezug, Veranstaltungshinweise, Stellenanzeigen,
+  vergangene Termine, reine Forschungsdetails ohne Praxisbezug, kein Bezug zu KI.
+- score_reason: ein Satz, warum diese Punktzahl
 """
 
 
@@ -215,6 +238,7 @@ def fallback_draft(story: Story) -> StoryDraft:
         impact="Noch nicht bewertet. Bitte in der Redaktion ergänzen.",
         relevance="mittel",
         areas=story.areas or ["leitung"],
+        score=0,  # wird nicht übernommen: ohne KI bleibt die Story ungeprüft
     )
 
 
@@ -238,3 +262,9 @@ def draft_story(story: Story, settings: Settings, client: LLMClient | None) -> N
     story.relevance = draft.relevance
     story.areas = draft.areas
     story.ai_generated = ai
+    if ai:
+        story.score = draft.score
+        story.score_reason = draft.score_reason.strip()[:300]
+        # Strenge Vorauswahl: wenig Relevantes landet unter "Aussortiert" (nichts wird gelöscht)
+        if story.status == "neu" and not story.edited and draft.score < settings.filter_min_score:
+            story.status = "aussortiert"

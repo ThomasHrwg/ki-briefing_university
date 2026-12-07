@@ -31,6 +31,14 @@ AREAS: tuple[str, ...] = (
 )
 
 
+DEFAULT_FILTER_KEYWORDS = (
+    "KI, künstliche Intelligenz, künstlicher Intelligenz, AI, artificial intelligence, generativ, generative, "
+    "Sprachmodell, LLM, ChatGPT, GPT, Gemini, Claude, Copilot, Chatbot, maschinelles Lernen, machine learning, "
+    "Deep Learning, neuronale, Algorithmus, algorithmisch, algorithmic, AI Act, KI-Verordnung, Deepfake, "
+    "Prompt, KI-Kompetenz, AI literacy"
+)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="KIB_", env_file=".env", extra="ignore")
 
@@ -77,6 +85,12 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("")
     llm_timeout_seconds: float = 120.0
 
+    # Vorfilter und Relevanzprüfung (im Einrichtungsassistenten änderbar)
+    filter_keywords: str = DEFAULT_FILTER_KEYWORDS
+    filter_min_score: int = 6  # 0-10; darunter landet eine Meldung unter "Aussortiert"
+    max_new_per_source: int = 5  # neue Meldungen je Quelle und Abruf
+    max_llm_per_run: int = 30  # höchstens so viele Meldungen prüft die KI je Abruf
+
     # Versand
     smtp_host: str = ""
     smtp_port: int = 587
@@ -101,6 +115,35 @@ class Settings(BaseSettings):
             raise ValueError("Text zu lang oder mit Steuerzeichen")
         return v
 
+    @field_validator("filter_keywords")
+    @classmethod
+    def _keywords(cls, v: str) -> str:
+        words = [w.strip() for w in v.replace("\n", ",").split(",") if w.strip()]
+        if len(words) > 200 or any(len(w) > 60 or any(ord(ch) < 32 for ch in w) for w in words):
+            raise ValueError("Höchstens 200 Stichwörter mit je bis zu 60 Zeichen")
+        return ", ".join(dict.fromkeys(words))
+
+    @field_validator("filter_min_score")
+    @classmethod
+    def _score(cls, v: int) -> int:
+        if not 0 <= v <= 10:
+            raise ValueError("Schwelle muss zwischen 0 und 10 liegen")
+        return v
+
+    @field_validator("max_new_per_source")
+    @classmethod
+    def _per_source(cls, v: int) -> int:
+        if not 1 <= v <= 50:
+            raise ValueError("Meldungen je Quelle: 1 bis 50")
+        return v
+
+    @field_validator("max_llm_per_run")
+    @classmethod
+    def _per_run(cls, v: int) -> int:
+        if not 1 <= v <= 200:
+            raise ValueError("KI-Prüfungen je Abruf: 1 bis 200")
+        return v
+
     @field_validator("smtp_port")
     @classmethod
     def _port(cls, v: int) -> int:
@@ -119,6 +162,7 @@ EDITABLE_FIELDS: tuple[str, ...] = (
     "institution_name", "state", "profile", "base_url", "default_language", "setup_done",
     "brand_color", "logo_file",
     "llm_provider", "llm_model", "llm_base_url", "llm_api_key",
+    "filter_keywords", "filter_min_score", "max_new_per_source", "max_llm_per_run",
     "smtp_host", "smtp_port", "smtp_user", "smtp_password", "smtp_starttls", "mail_from",
 )
 SECRET_FIELDS = {"llm_api_key", "smtp_password"}

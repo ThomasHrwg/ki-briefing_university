@@ -249,3 +249,24 @@ def test_llm_presets_fill_address_and_model(client, admin, settings):
     ok = _post_step(client, 3, {"llm_provider": "anthropic", "llm_model": "gemini-3.5-flash", "llm_base_url": "",
                                 "llm_api_key": "sk-ant-x"})
     assert ok.status_code == 303 and settings.llm_provider == "anthropic" and settings.llm_model == ""
+
+
+def test_step5_saves_filter_settings_and_rejects_bad_numbers(client, admin, settings, db):
+    from conftest import make_source
+
+    src = make_source(db)
+    _login(client)
+    page = client.get("/admin/einrichtung/5").text
+    assert 'name="filter_min_score"' in page and "Mindest-Relevanz" in page
+    bad = _post_step(client, 5, {"enabled": [str(src.id)], "filter_min_score": "11"})
+    assert bad.status_code == 400 and settings.filter_min_score == 6
+    db.expire_all()
+    bad = _post_step(client, 5, {"filter_min_score": "abc"})
+    assert bad.status_code == 400
+    ok = _post_step(client, 5, {"enabled": [str(src.id)], "filter_keywords": "KI,\nChatGPT, KI",
+                                "filter_min_score": "8", "max_new_per_source": "3", "max_llm_per_run": "20"})
+    assert ok.status_code == 303
+    assert settings.filter_keywords == "KI, ChatGPT" and settings.filter_min_score == 8
+    assert settings.max_new_per_source == 3 and settings.max_llm_per_run == 20
+    stored = (settings.data_dir / "settings.env").read_text()
+    assert "KIB_FILTER_MIN_SCORE" in stored

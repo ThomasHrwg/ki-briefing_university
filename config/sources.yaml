@@ -4,6 +4,8 @@
 # kind: rss  -> url ist ein RSS/Atom-Feed
 # kind: html -> url ist eine News-Liste; selectors beschreibt die Struktur (CSS-Selektoren)
 #              item: "auto" erkennt Meldungs-Links selbst (Navigation/Fußzeile werden ignoriert)
+# ai_focus: true -> Quelle berichtet nur über KI; der Stichwort-Vorfilter wird übersprungen
+#                  (die KI-Relevanzprüfung gilt trotzdem)
 # category: offiziell | netzwerk | wissenschaft | preprint | fachmedium
 # areas: leitung, lehre, studierende, recht, it_datenschutz, didaktik, forschung_transfer
 #
@@ -27,6 +29,7 @@ sources:
     name: BMFTR – Künstliche Intelligenz
     url: https://www.bmftr.bund.de/KI
     kind: html
+    ai_focus: true
     category: offiziell
     areas: [leitung, forschung_transfer]
     selectors: {item: "auto"}
@@ -63,6 +66,7 @@ sources:
     name: KI-Campus (Stifterverband)
     url: https://ki-campus.org/blog
     kind: html
+    ai_focus: true
     category: netzwerk
     areas: [lehre, studierende, didaktik]
     selectors: {item: "auto"}
@@ -72,6 +76,7 @@ sources:
     name: idw – Informationsdienst Wissenschaft
     url: https://idw-online.de/de/rsssubscription
     kind: rss
+    ai_focus: true
     category: wissenschaft
     areas: [forschung_transfer, leitung, lehre]
     note: "RSS-Angebot bestätigt; konkrete Feed-URL für das Thema KI beim Einrichten eintragen, dann aktivieren."
@@ -82,6 +87,7 @@ sources:
     name: arXiv – Computation and Language (Preprints)
     url: https://rss.arxiv.org/rss/cs.CL
     kind: rss
+    ai_focus: true
     category: preprint
     language: en
     areas: [forschung_transfer]
@@ -199,6 +205,7 @@ sources:
     name: Jisc National Centre for AI in Tertiary Education (UK)
     url: https://nationalcentreforai.jiscinvolve.org/wp/feed/
     kind: rss
+    ai_focus: true
     category: netzwerk
     language: en
     areas: [lehre, didaktik, it_datenschutz, studierende]
@@ -217,6 +224,7 @@ sources:
     name: UNESCO – KI in der Bildung
     url: https://www.unesco.org/en/digital-education/artificial-intelligence
     kind: html
+    ai_focus: true
     category: offiziell
     language: en
     areas: [leitung, lehre, didaktik]
@@ -228,6 +236,7 @@ sources:
     name: OECD.AI Policy Observatory – News
     url: https://oecd.ai/en/wonk
     kind: html
+    ai_focus: true
     category: offiziell
     language: en
     areas: [leitung, recht, forschung_transfer]
@@ -239,6 +248,7 @@ sources:
     name: OpenAI – News
     url: https://openai.com/news/rss.xml
     kind: rss
+    ai_focus: true
     category: anbieter
     language: en
     areas: [it_datenschutz, didaktik]
@@ -249,6 +259,7 @@ sources:
     name: Anthropic – News
     url: https://www.anthropic.com/news
     kind: html
+    ai_focus: true
     category: anbieter
     language: en
     areas: [it_datenschutz, didaktik]
@@ -260,6 +271,7 @@ sources:
     name: Google – AI Blog
     url: https://blog.google/technology/ai/rss/
     kind: rss
+    ai_focus: true
     category: anbieter
     language: en
     areas: [it_datenschutz, didaktik]
@@ -270,6 +282,7 @@ sources:
     name: Mistral AI – News
     url: https://mistral.ai/news
     kind: html
+    ai_focus: true
     category: anbieter
     language: en
     areas: [it_datenschutz]
@@ -291,6 +304,7 @@ sources:
     name: The Decoder
     url: https://the-decoder.de/feed/
     kind: rss
+    ai_focus: true
     category: fachmedium
     areas: [it_datenschutz, didaktik]
     enabled: false

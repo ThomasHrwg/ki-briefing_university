@@ -3,6 +3,7 @@
 <nav class="admin-nav">
   <a href="/admin?status=neu" {% if status == 'neu' %}aria-current="page"{% endif %}>Zur Freigabe</a>
   <a href="/admin?status=freigegeben" {% if status == 'freigegeben' %}aria-current="page"{% endif %}>Freigegeben</a>
+  <a href="/admin?status=aussortiert" {% if status == 'aussortiert' %}aria-current="page"{% endif %}>Aussortiert</a>
   <a href="/admin?status=verworfen" {% if status == 'verworfen' %}aria-current="page"{% endif %}>Verworfen</a>
   <a href="/admin/einrichtung/1" {% if step is defined %}aria-current="page"{% endif %}>Einstellungen</a>
   <a href="/admin/sources" {% if sources is defined and status is not defined %}aria-current="page"{% endif %}>Quellen</a>

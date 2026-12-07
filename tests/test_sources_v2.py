@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from conftest import csrf_from, make_source, make_story
 from kibriefing.models import Item, Story, utcnow
-from kibriefing.pipeline.ingest import MAX_NEW_PER_RUN, ingest_all
+from kibriefing.pipeline.ingest import ingest_all, keyword_matcher
 from kibriefing.sources.adapters import RawItem, parse_html_list
 
 PAGE = b"""<html><body>
@@ -41,9 +41,10 @@ def test_selectors_without_hits_fall_back_to_auto():
 def test_ingest_limits_per_run_and_age(db, settings):
     make_source(db)
     now = utcnow()
-    raw = [RawItem(f"https://s1/n{i}", f"Meldung Nummer {i}", "", now) for i in range(MAX_NEW_PER_RUN + 5)]
+    limit = settings.max_new_per_source
+    raw = [RawItem(f"https://s1/n{i}", f"Meldung Nummer {i}", "", now) for i in range(limit + 5)]
     raw.append(RawItem("https://s1/alt", "Alte Meldung", "", now - timedelta(days=60)))
-    assert ingest_all(db, settings, fetcher=lambda *_: raw) == MAX_NEW_PER_RUN
+    assert ingest_all(db, settings, fetcher=lambda *_: raw) == limit
     assert ingest_all(db, settings, fetcher=lambda *_: raw) == 5  # Rest im nächsten Lauf
     assert db.scalar(select(Item).where(Item.url == "https://s1/alt")) is None
 
@@ -91,7 +92,7 @@ class _FakeLLM:
         return json.dumps({"headline": "Hybride Lehrräume: zehn Antworten",
                            "summary": "Deutsche Kurzfassung des Artikels.",
                            "impact": "Wichtig für die Raumplanung.", "summary_easy": "Ein Text über Räume.",
-                           "relevance": "mittel", "areas": ["lehre"]})
+                           "relevance": "mittel", "areas": ["lehre"], "score": 7})
 
 
 def test_pipeline_redrafts_open_stories_without_ai(db, settings, monkeypatch):
@@ -137,7 +138,7 @@ def test_admin_hides_stories_still_being_drafted(client, admin, db):
     _login(client)
     page = client.get("/admin").text
     assert "Fertige Meldung" in page and f"/admin/story/{pending.id}" not in page
-    assert "1 neue Meldung(en) werden gerade aufbereitet" in page
+    assert "1 neue Meldung(en) warten noch auf die KI-Prüfung" in page
     assert ready.id
 
 
@@ -198,3 +199,97 @@ def test_auto_detect_ignores_dates_of_neighbouring_links():
     items = parse_html_list(page, "https://www.example.org/news", {"item": "auto"})
     dates = {i.url.rsplit("/", 1)[1]: i.published_at.year for i in items}
     assert dates["zwei-alt"] == 2020 and dates["eins-ist-ein-langer-titel"] >= 2026
+
+
+def test_keyword_matcher_is_strict_with_short_words():
+    on_topic = keyword_matcher("KI, AI, generativ, künstliche Intelligenz")
+    assert on_topic("Neue KI-Verordnung tritt in Kraft")
+    assert on_topic("Generative Modelle in der Lehre")
+    assert on_topic("Leitfaden zur künstlichen Intelligenz") is False or on_topic("Künstliche Intelligenz im Studium")
+    assert on_topic("EU AI Act: neue Pflichten")
+    assert not on_topic("Haushaltsplan 2027 beschlossen")
+    assert not on_topic("Ski-Saison und Mail-Server")  # "ki"/"ai" nur als eigenes Wort in Großschreibung
+    assert keyword_matcher("")("irgendwas")
+
+
+def test_ingest_skips_off_topic_items_from_general_sources(db, settings):
+    general = make_source(db, "s1", ai_focus=False)
+    focus = make_source(db, "s2", ai_focus=True)
+    now = utcnow()
+    data = {
+        general.id: [RawItem("https://s1/a", "Neue KI-Leitlinien für Hochschulen", "", now),
+                     RawItem("https://s1/b", "Haushalt 2027 beschlossen", "", now)],
+        focus.id: [RawItem("https://s2/a", "Wochenrückblick", "", now)],
+    }
+    assert ingest_all(db, settings, fetcher=lambda src, *_: data[src.id]) == 2
+    urls = set(db.scalars(select(Item.url)))
+    assert urls == {"https://s1/a", "https://s2/a"}
+
+
+class _ScoringLLM:
+    def __init__(self, score):
+        self.score = score
+
+    def complete_json(self, system, user):
+        assert "Bewerte streng" in system
+        return json.dumps({"headline": "Überschrift der Meldung", "summary": "Eine deutsche Kurzfassung.",
+                           "impact": "Bedeutung für die Hochschule.", "summary_easy": "", "relevance": "mittel",
+                           "areas": ["lehre"], "score": self.score, "score_reason": "Begründung der Bewertung."})
+
+
+def test_low_score_goes_to_aussortiert_and_can_be_restored(client, admin, db, settings):
+    from kibriefing.pipeline.llm import draft_story
+
+    src = make_source(db)
+    low = make_story(db, [src], title="Produktankündigung", status="neu")
+    high = make_story(db, [src], title="KI in Prüfungen", status="neu")
+    draft_story(low, settings, _ScoringLLM(3))
+    draft_story(high, settings, _ScoringLLM(9))
+    db.commit()
+    assert (low.status, low.score) == ("aussortiert", 3)
+    assert (high.status, high.score) == ("neu", 9)
+    _login(client)
+    page = client.get("/admin?status=aussortiert").text
+    assert "Begründung der Bewertung." in page and "Zurück zur Freigabe" in page
+    assert f"/admin/story/{high.id}" not in page
+    csrf = csrf_from(page)
+    client.post(f"/admin/story/{low.id}", data={"csrf": csrf, "action": "restore"})
+    db.expire_all()
+    restored = db.get(Story, low.id)
+    assert restored.status == "neu" and restored.edited
+    assert "Relevanz-Wert 9/10" in client.get("/admin").text
+
+
+def test_pipeline_respects_llm_budget(db, settings, monkeypatch):
+    import kibriefing.jobs as jobs
+
+    src = make_source(db)
+    for i in range(5):
+        st = make_story(db, [src], title=f"Meldung {i}", status="neu")
+        st.headline = ""
+    db.commit()
+    settings.max_llm_per_run = 2
+    monkeypatch.setattr(jobs, "ingest_all", lambda *_: 0)
+    monkeypatch.setattr(jobs, "make_client", lambda *_: _ScoringLLM(8))
+    assert jobs.run_pipeline(db, settings)["drafted"] == 2
+    assert len([s for s in db.scalars(select(Story)) if s.headline == ""]) == 3
+
+
+def test_admin_filters_by_area_and_relevance(client, admin, db):
+    src = make_source(db)
+    make_story(db, [src], title="Lehre hoch", status="neu", areas=("lehre",), relevance="hoch")
+    make_story(db, [src], title="Recht mittel", status="neu", areas=("recht",), relevance="mittel")
+    make_story(db, [src], title="Lehre niedrig", status="neu", areas=("lehre", "recht"), relevance="niedrig")
+    _login(client)
+    page = client.get("/admin?status=neu&bereich=lehre").text
+    assert "Lehre hoch" in page and "Lehre niedrig" in page and "Recht mittel" not in page
+    assert 'class="tag area-lehre"' in page
+    page = client.get("/admin?status=neu&bereich=lehre&relevanz=hoch").text
+    assert "Lehre hoch" in page and "Lehre niedrig" not in page
+    # Unbekannte Werte werden ignoriert und landen nicht in Links
+    page = client.get('/admin?status=neu&bereich="><script>&relevanz=x').text
+    assert "Recht mittel" in page and "<script>" not in page
+    csrf = csrf_from(client.get("/admin").text)
+    r = client.post("/admin/bulk", data={"csrf": csrf, "action": "reject", "ids": [],
+                                         "bereich": "lehre", "relevanz": "evil"}, follow_redirects=False)
+    assert r.headers["location"] == "/admin?status=neu&bereich=lehre"

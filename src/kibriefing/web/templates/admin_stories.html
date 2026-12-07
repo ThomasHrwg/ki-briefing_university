@@ -1,7 +1,7 @@
 {% extends "admin_base.html" %}
 {% block admin %}
 <div class="admin-head">
-  <h1>{% if status == 'neu' %}Zur Freigabe{% elif status == 'freigegeben' %}Freigegeben{% else %}Verworfen{% endif %} <span class="tag">{{ stories|length }}</span></h1>
+  <h1>{% if status == 'neu' %}Zur Freigabe{% elif status == 'freigegeben' %}Freigegeben{% elif status == 'aussortiert' %}Aussortiert{% else %}Verworfen{% endif %} <span class="tag">{{ stories|length }}</span></h1>
   {% if status == 'neu' %}
   <form method="post" action="/admin/fetch" class="inline">
     <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -13,11 +13,26 @@
 {% elif status == 'neu' and last_run.result %}<p class="alert" role="status">Letzter Abruf: {{ last_run.result['items'] }} neue Meldungen, {{ last_run.result['stories'] }} neue Themen.</p>
 {% if last_run.result.get('llm_failed') %}<p class="alert alert-error" role="alert">Das Sprachmodell hat nicht geantwortet. Die Meldungen sind deshalb noch ohne KI-Text. Bitte unter <a href="/admin/einrichtung/3">Einstellungen, Schritt 3</a> Anbieter und Schlüssel prüfen und dann erneut abrufen.</p>{% endif %}
 {% elif status == 'neu' and last_run.error %}<p class="alert alert-error" role="alert">Der letzte Abruf ist fehlgeschlagen ({{ last_run.error }}). Details stehen im Terminal.</p>{% endif %}
-{% if in_progress %}<p class="alert" role="status">{{ in_progress }} neue Meldung(en) werden gerade aufbereitet und erscheinen in wenigen Minuten. Bitte dann die Seite neu laden.</p>{% endif %}
+{% if in_progress %}<p class="alert" role="status">{{ in_progress }} neue Meldung(en) warten noch auf die KI-Prüfung. Sie erscheinen nach dem laufenden oder nächsten Abruf.</p>{% endif %}
 {% if skipped %}<p class="alert" role="status">{{ skipped }} ausgewählte Meldung(en) habe ich nicht freigegeben: Sie sind noch ohne KI-Aufbereitung und unbearbeitet. Bitte einzeln prüfen und ergänzen.</p>{% endif %}
+{% if status in ('neu', 'aussortiert') %}
+{% set base = '/admin?status=' ~ status %}
+<nav class="filters" aria-label="Nach Relevanz filtern">
+  <span class="filter-label">Relevanz:</span>
+  <a class="chip" href="{{ base }}{% if bereich %}&bereich={{ bereich }}{% endif %}" {% if not relevanz %}aria-current="true"{% endif %}>alle</a>
+  {% for r in ['hoch', 'mittel', 'niedrig'] %}<a class="chip rel rel-{{ r }}" href="{{ base }}&relevanz={{ r }}{% if bereich %}&bereich={{ bereich }}{% endif %}" {% if relevanz == r %}aria-current="true"{% endif %}>{{ t('relevance')[r] }}</a>{% endfor %}
+</nav>
+<nav class="filters" aria-label="Nach Bereich filtern">
+  <span class="filter-label">Bereich:</span>
+  <a class="chip" href="{{ base }}{% if relevanz %}&relevanz={{ relevanz }}{% endif %}" {% if not bereich %}aria-current="true"{% endif %}>alle</a>
+  {% for a in all_areas %}<a class="chip tag area-{{ a }}" href="{{ base }}&bereich={{ a }}{% if relevanz %}&relevanz={{ relevanz }}{% endif %}" {% if bereich == a %}aria-current="true"{% endif %}>{{ area_labels[a] }}</a>{% endfor %}
+</nav>
+{% endif %}
 {% if status == 'neu' and stories %}
 <form method="post" action="/admin/bulk" id="bulk" class="card bulk">
   <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="bereich" value="{{ bereich }}">
+  <input type="hidden" name="relevanz" value="{{ relevanz }}">
   <label class="check"><input type="checkbox" id="pick-all" hidden> <span id="pick-all-label" hidden>Alle auswählen</span></label>
   <span class="muted">Mehrere Meldungen auf einmal: unten bei jeder Meldung „Auswählen“ ankreuzen.</span>
   <div class="actions">
@@ -27,7 +42,8 @@
   <p class="muted"><small>Freigegebene Meldungen gehen mit dem nächsten Briefing raus. Verworfene bleiben unter „Verworfen“ und können dort noch freigegeben werden.</small></p>
 </form>
 {% endif %}
-{% if not stories %}<p>Keine Meldungen.{% if status == 'neu' %} Mit „Jetzt abrufen“ holen Sie die neuesten Meldungen sofort.{% endif %}</p>{% endif %}
+{% if status == 'aussortiert' %}<p class="hint-text">Hier landen Meldungen, die die KI als wenig relevant eingestuft hat (Wert unter {{ min_score }}). Nichts wird gelöscht. Mit „Zurück zur Freigabe“ holen Sie eine Meldung zurück.</p>{% endif %}
+{% if not stories %}<p>Keine Meldungen{% if bereich or relevanz %} für diesen Filter{% endif %}.{% if status == 'neu' %} Mit „Jetzt abrufen“ holen Sie die neuesten Meldungen sofort.{% endif %}</p>{% endif %}
 {% for s in stories %}
 <form method="post" action="/admin/story/{{ s.id }}" class="card story-edit">
   <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -36,7 +52,9 @@
     {% include "_tags.html" %}
     <span class="tag">{{ s.source_names|length }} {{ 'Quelle' if s.source_names|length == 1 else 'Quellen' }}</span>
     {% if s.ai_generated %}<span class="badge ai">KI-Entwurf</span>{% else %}<span class="tag">ohne KI</span>{% endif %}
+    {% if s.score is not none %}<span class="tag score" title="{{ s.score_reason }}">Relevanz-Wert {{ s.score }}/10</span>{% endif %}
   </p>
+  {% if s.score_reason %}<p class="score-reason"><strong>Einschätzung der KI:</strong> {{ s.score_reason }}</p>{% endif %}
   <label>Überschrift <input name="headline" value="{{ s.headline }}" maxlength="300" required></label>
   <label>Kurzfassung <textarea name="summary" rows="3" maxlength="2000">{{ s.summary }}</textarea></label>
   <label>Was heißt das für uns? <textarea name="impact" rows="3" maxlength="2000">{{ s.impact }}</textarea></label>
@@ -55,7 +73,8 @@
   <div class="actions">
     <button name="action" value="approve">Freigeben</button>
     <button name="action" value="save" class="secondary">Speichern</button>
-    <button name="action" value="reject" class="danger" formnovalidate>Verwerfen</button>
+    {% if s.status in ('aussortiert', 'verworfen') %}<button name="action" value="restore" class="secondary" formnovalidate>Zurück zur Freigabe</button>{% endif %}
+    {% if s.status != 'verworfen' %}<button name="action" value="reject" class="danger" formnovalidate>Verwerfen</button>{% endif %}
   </div>
 </form>
 {% endfor %}

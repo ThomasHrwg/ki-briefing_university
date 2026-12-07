@@ -104,7 +104,8 @@ def test_draft_story_valid_and_filters_areas(db, settings):
     story = _story(db)
     llm = FakeLLM(json.dumps({"headline": "Neue Leitlinie", "summary": "Es gibt eine neue Leitlinie.",
                               "impact": "Prüfungsordnungen prüfen.", "relevance": "hoch",
-                              "areas": ["lehre", "hacker", "lehre"]}))
+                              "areas": ["lehre", "hacker", "lehre"],
+                              "score": 7, "score_reason": "Direkt relevant für Lehre."}))
     draft_story(story, settings, llm)
     assert story.ai_generated and story.areas == ["lehre"] and story.relevance == "hoch"
     system, user = llm.calls[0]
@@ -169,3 +170,13 @@ def test_openai_compatible_retries_once_when_overloaded(settings, monkeypatch):
     client = llm.OpenAICompatibleClient(settings)
     assert client.complete_json("s", "u") == "{}"
     assert len(calls) == 2 and calls[0]["reasoning_effort"] == "low"
+
+
+def test_draft_tolerates_float_score_and_long_reason(db, settings):
+    story = _story(db)
+    llm = FakeLLM(json.dumps({"headline": "Neue Leitlinie", "summary": "Es gibt eine neue Leitlinie.",
+                              "impact": "Prüfungsordnungen prüfen.", "relevance": "hoch", "areas": ["lehre"],
+                              "score": 7.6, "score_reason": "x" * 900}))
+    draft_story(story, settings, llm)
+    assert story.ai_generated and story.score == 8 and len(story.score_reason) == 300
+    assert story.status != "aussortiert"

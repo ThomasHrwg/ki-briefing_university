@@ -45,7 +45,13 @@ def run_pipeline(db: Session, settings: Settings) -> dict:
                           "neuer Versuch beim nächsten Abruf. Bitte Einstellungen, Schritt 3 prüfen.", failures)
                 client, llm_failed = None, True
 
-    for story in db.scalars(select(Story).where(Story.status == "neu", Story.headline == "")).all():
+    budget = settings.max_llm_per_run if client is not None else None
+    fresh = db.scalars(
+        select(Story).where(Story.status == "neu", Story.headline == "").order_by(Story.created_at.desc())
+    ).all()
+    for story in fresh:
+        if budget is not None and client is not None and drafted >= budget:
+            break  # Rest wartet auf den nächsten Abruf (Kosten planbar, keine Flut)
         draft(story)
         drafted += 1
         db.commit()
@@ -59,7 +65,7 @@ def run_pipeline(db: Session, settings: Settings) -> dict:
             .limit(MAX_REDRAFT_PER_RUN)
         ).all()
         for story in pending:
-            if client is None:
+            if client is None or (budget is not None and drafted >= budget):
                 break
             if story.id in attempted:
                 continue  # in diesem Lauf schon versucht

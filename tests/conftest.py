@@ -58,9 +58,10 @@ def admin(db):
     return user
 
 
-def make_source(db, key="s1", name="Quelle 1", category="offiziell", areas=("leitung",)):
+def make_source(db, key="s1", name="Quelle 1", category="offiziell", areas=("leitung",), ai_focus=True):
+    # Standard: reine KI-Quelle, damit Tests ohne Stichwörter im Titel nicht vom Vorfilter abhängen
     src = Source(key=key, name=name, url=f"https://{key}.example.org/feed", kind="rss", category=category,
-                 areas=list(areas))
+                 areas=list(areas), ai_focus=ai_focus)
     db.add(src)
     db.commit()
     return src

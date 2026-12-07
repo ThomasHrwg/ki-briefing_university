@@ -99,6 +99,17 @@
     {% endfor %}
   </fieldset>
   {% endfor %}
+  <fieldset><legend>Vorfilter: weniger Masse, nur Relevantes</legend>
+    <p class="hint-text">Meldungen aus allgemeinen Quellen (Ministerien, Hochschulwelt) kommen nur durch, wenn eines dieser Stichwörter im Titel oder Anriss steht. Reine KI-Quellen sind davon ausgenommen. Feld leer lassen = kein Stichwort-Filter.</p>
+    <label>Stichwörter (durch Komma getrennt){{ lock('filter_keywords') }}
+      <textarea name="filter_keywords" rows="6" maxlength="15000" {{ dis('filter_keywords') }}>{{ s.filter_keywords }}</textarea></label>
+    <div class="row">
+      <label>Mindest-Relevanz (0 bis 10){{ lock('filter_min_score') }} <input name="filter_min_score" type="number" min="0" max="10" value="{{ s.filter_min_score }}" {{ dis('filter_min_score') }}></label>
+      <label>Neue Meldungen je Quelle und Abruf{{ lock('max_new_per_source') }} <input name="max_new_per_source" type="number" min="1" max="50" value="{{ s.max_new_per_source }}" {{ dis('max_new_per_source') }}></label>
+      <label>KI-Prüfungen je Abruf{{ lock('max_llm_per_run') }} <input name="max_llm_per_run" type="number" min="1" max="200" value="{{ s.max_llm_per_run }}" {{ dis('max_llm_per_run') }}></label>
+    </div>
+    <p class="hint-text">Die KI bewertet jede Meldung streng von 0 bis 10. Liegt der Wert unter der Mindest-Relevanz, landet die Meldung unter „Aussortiert“. Dort können Sie sie mit einem Klick zurückholen.</p>
+  </fieldset>
   <button type="submit">Speichern und abschließen</button>
 </form>
 

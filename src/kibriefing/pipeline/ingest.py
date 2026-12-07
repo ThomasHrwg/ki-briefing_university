@@ -71,11 +71,27 @@ def sync_sources(db: Session, entries: list[dict]) -> None:
         src.areas = list(entry.get("areas", []))
         src.selectors = dict(entry.get("selectors") or {})
         src.language = entry.get("language", "de")
+        src.ai_focus = bool(entry.get("ai_focus", False))
     db.commit()
 
 
-MAX_NEW_PER_RUN = 15  # pro Quelle und Lauf; verhindert eine Flut alter Meldungen beim ersten Abruf
 MAX_AGE_DAYS = 21
+
+
+def keyword_matcher(keywords: str):
+    """Baut aus der Stichwortliste eine Prüfung. Kurze Wörter (bis 3 Zeichen, z. B. KI, AI) nur als ganzes Wort."""
+    words = [w.strip() for w in keywords.split(",") if w.strip()]
+    if not words:
+        return lambda _text: True
+    parts = [rf"\b{re.escape(w)}\b" if len(w) <= 3 else rf"\b{re.escape(w)}" for w in words]
+    short = re.compile("|".join(p for p, w in zip(parts, words, strict=True) if len(w) <= 3))
+    long = re.compile("|".join(p for p, w in zip(parts, words, strict=True) if len(w) > 3), re.IGNORECASE)
+
+    def matches(text: str) -> bool:
+        # Kurze Abkürzungen nur in Großschreibung (KI, AI, LLM), sonst träfe "ai" auch "Mai"-Varianten u. Ä.
+        return bool((short.pattern and short.search(text)) or (long.pattern and long.search(text)))
+
+    return matches
 
 
 def fetch_source(src: Source, settings: Settings, robots: RobotsCache) -> list[RawItem]:
@@ -95,6 +111,7 @@ def fetch_source(src: Source, settings: Settings, robots: RobotsCache) -> list[R
 def ingest_all(db: Session, settings: Settings, fetcher=fetch_source) -> int:
     """Ruft alle aktiven Quellen ab. Fehler einer Quelle stoppen nie den ganzen Lauf."""
     robots = RobotsCache(settings.user_agent, settings.fetch_timeout_seconds)
+    on_topic = keyword_matcher(settings.filter_keywords)
     new_count = 0
     for src in db.scalars(select(Source).where(Source.enabled.is_(True))):
         try:
@@ -110,7 +127,9 @@ def ingest_all(db: Session, settings: Settings, fetcher=fetch_source) -> int:
         for raw in raw_items:
             if raw.url in known or raw.published_at < cutoff:
                 continue
-            if added >= MAX_NEW_PER_RUN:
+            if not src.ai_focus and not on_topic(f"{raw.title} {raw.summary}"):
+                continue  # kein KI-Bezug: gar nicht erst aufnehmen
+            if added >= settings.max_new_per_source:
                 break
             added += 1
             known.add(raw.url)
