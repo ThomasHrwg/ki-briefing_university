@@ -178,7 +178,9 @@ def auto_detect_items(soup: BeautifulSoup, base_url: str, limit: int = 30) -> li
                 break
         if published is None:
             # Kein <time>-Element: Datum im Link-Text oder direkt daneben suchen (aussortieren alter Meldungen)
-            hit = date_in_text(title) or (date_in_text(clean_text(a.parent.get_text(" "), 600)) if a.parent else None)
+            # Umgebung nur nutzen, wenn sie zu genau dieser Meldung gehört (nicht ein Container mit vielen Links)
+            own_block = a.parent is not None and len(a.parent.find_all("a", href=True)) <= 2
+            hit = date_in_text(title) or (date_in_text(clean_text(a.parent.get_text(" "), 600)) if own_block else None)
             if hit:
                 published = hit[0]
                 title = _strip_trailing_date(title, hit[1])

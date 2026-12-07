@@ -189,3 +189,12 @@ def test_fallback_draft_does_not_repeat_headline(db, settings):
     draft_story(story, settings, None)
     assert story.summary.startswith("Noch keine Kurzfassung")
     assert not story.ai_generated
+
+
+def test_auto_detect_ignores_dates_of_neighbouring_links():
+    page = (b"<main><a href='/a/eins-ist-ein-langer-titel'>Eins ist ein langer Titel fuer die Meldung</a> "
+            b"<a href='/a/zwei-alt'>Zwei ist eine alte Meldung mit Datum 1 July 2020</a> "
+            b"<a href='/a/drei'>Drei ist noch eine weitere lange Meldung</a></main>")
+    items = parse_html_list(page, "https://www.example.org/news", {"item": "auto"})
+    dates = {i.url.rsplit("/", 1)[1]: i.published_at.year for i in items}
+    assert dates["zwei-alt"] == 2020 and dates["eins-ist-ein-langer-titel"] >= 2026
