@@ -149,6 +149,8 @@ class OllamaClient:
 
 # Bekannte Cloud-Dienste: kurzes Nachdenken reicht für Zusammenfassungen und ist deutlich schneller
 _FAST_HOSTS = re.compile(r"^https://(generativelanguage\.googleapis\.com|api\.openai\.com)/")
+# Kostenlose Gemini-Schlüssel erlauben nur rund 10 Anfragen pro Minute: Anfragen gleichmäßig verteilen
+_PACED_HOSTS = {re.compile(r"^https://generativelanguage\.googleapis\.com/"): 6.5}
 
 
 class OpenAICompatibleClient:
@@ -161,8 +163,18 @@ class OpenAICompatibleClient:
         self.model = settings.llm_model
         self.key = settings.llm_api_key.get_secret_value()
         self.timeout = settings.llm_timeout_seconds
+        self.min_interval = next((gap for pat, gap in _PACED_HOSTS.items() if pat.search(self.base + "/")), 0.0)
+        self._last_call = 0.0
+
+    def _pace(self) -> None:
+        if self.min_interval:
+            wait = self._last_call + self.min_interval - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            self._last_call = time.monotonic()
 
     def complete_json(self, system: str, user: str) -> str:
+        self._pace()
         body = {
             "model": self.model,
             "response_format": {"type": "json_object"},
@@ -178,6 +190,7 @@ class OpenAICompatibleClient:
             except ValueError:
                 wait = 5.0
             time.sleep(max(wait, 1.0))
+            self._last_call = time.monotonic()
             r = httpx.post(f"{self.base}/chat/completions", json=body, headers=headers, timeout=self.timeout)
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"]

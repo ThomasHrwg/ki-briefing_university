@@ -180,3 +180,23 @@ def test_draft_tolerates_float_score_and_long_reason(db, settings):
     draft_story(story, settings, llm)
     assert story.ai_generated and story.score == 8 and len(story.score_reason) == 300
     assert story.status != "aussortiert"
+
+
+def test_gemini_requests_are_paced(settings, monkeypatch):
+    import httpx
+
+    from kibriefing.pipeline import llm
+
+    sleeps, now = [], [100.0]
+    monkeypatch.setattr(llm.httpx, "post", lambda url, json, headers, timeout: httpx.Response(
+        200, json={"choices": [{"message": {"content": "{}"}}]}, request=httpx.Request("POST", url)))
+    monkeypatch.setattr(llm.time, "sleep", lambda s: sleeps.append(s))
+    monkeypatch.setattr(llm.time, "monotonic", lambda: now[0])
+    settings.llm_base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+    client = llm.OpenAICompatibleClient(settings)
+    client.complete_json("s", "u")
+    now[0] += 1.0
+    client.complete_json("s", "u")
+    assert sleeps == [5.5]  # zweite Anfrage wartet, bis 6,5 s seit der ersten vergangen sind
+    settings.llm_base_url = "https://ki.hs-beispiel.de/v1"
+    assert llm.OpenAICompatibleClient(settings).min_interval == 0.0
