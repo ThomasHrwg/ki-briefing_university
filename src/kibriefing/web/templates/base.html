@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>{% block title %}{{ t('title') }} · {{ institution }}{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
   <link rel="stylesheet" href="/brand.css?v={{ brand_v }}">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="alternate" type="application/rss+xml" title="{{ t('title') }}" href="/feed.xml">
-  <script src="/static/a11y.js" defer></script>
+  <script src="/static/a11y.js?v={{ static_v }}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">{{ t('skip') }}</a>

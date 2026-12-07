@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import logging
@@ -126,6 +127,12 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         https_only=settings.cookie_secure,
     )
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    # Versionskennung der CSS/JS-Dateien: nach einem Update lädt der Browser sie neu statt aus dem Cache
+    static_hash = hashlib.sha256()
+    for path in sorted((HERE / "static").rglob("*")):
+        if path.is_file():
+            static_hash.update(path.name.encode() + path.read_bytes())
+    static_v = static_hash.hexdigest()[:10]
     app.state.setup_token_hash = _prepare_setup_token(settings, session_factory)
     templates = Jinja2Templates(directory=str(HERE / "templates"))
 
@@ -168,6 +175,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             "csrf": csrf_token(request.session),
             "has_logo": make_brand(settings.brand_color, settings.logo_file).has_logo,
             "brand_v": brand_version(settings.brand_color, settings.logo_file),
+            "static_v": static_v,
             "setup_done": settings.setup_done,
             "rel_emoji": RELEVANCE_EMOJI,
             "area_emoji": AREA_EMOJI,

@@ -270,3 +270,9 @@ def test_step5_saves_filter_settings_and_rejects_bad_numbers(client, admin, sett
     assert settings.max_new_per_source == 3 and settings.max_llm_per_run == 20
     stored = (settings.data_dir / "settings.env").read_text()
     assert "KIB_FILTER_MIN_SCORE" in stored
+
+
+def test_static_files_are_cache_busted(client):
+    page = client.get("/").text
+    assert re.search(r'/static/style\.css\?v=[0-9a-f]{10}"', page)
+    assert client.get(re.search(r'/static/style\.css\?v=[0-9a-f]{10}', page).group(0)).status_code == 200
