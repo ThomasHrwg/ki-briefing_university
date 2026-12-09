@@ -1,0 +1,21 @@
+{% extends "admin_base.html" %}
+{% block admin %}
+<h1>Leser-Ansicht</h1>
+<p class="hint-text">So sieht das nächste Briefing für eine Person aus, die diese Bereiche abonniert hat. Es zeigt nur freigegebene Meldungen der letzten {{ lookback }} Tage, höchstens {{ max_stories }}, wichtigste zuerst. Genau diese Auswahl ginge per Mail raus.</p>
+<form method="get" action="/admin/leseransicht" class="card">
+  <fieldset><legend>Abonnierte Bereiche</legend>
+    {% for a in all_areas %}<label class="check"><input type="checkbox" name="bereich" value="{{ a }}" {% if a in picked %}checked{% endif %}> {{ area_labels[a] }}</label>{% endfor %}
+  </fieldset>
+  <label class="check"><input type="checkbox" name="einfach" value="1" {% if easy %}checked{% endif %}> Einfache Sprache zuerst zeigen</label>
+  <button type="submit">Ansicht aktualisieren</button>
+</form>
+{% if stories %}
+<section>
+  {% include "_overview.html" %}
+  {% for s in stories %}{% include "_story.html" %}{% endfor %}
+</section>
+{% else %}
+<p>Für diese Bereiche gibt es gerade keine freigegebenen Meldungen. Unter „Zur Freigabe“ Meldungen freigeben, dann erscheinen sie hier.</p>
+{% endif %}
+<p class="hint-text">Sobald der Mailversand läuft, hat jede abonnierende Person diese Ansicht auch auf ihrer persönlichen Seite (Link in jeder Mail).</p>
+{% endblock %}

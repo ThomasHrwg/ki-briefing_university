@@ -2,9 +2,17 @@
 {% block content %}
 <h1>{{ t('title') }}</h1>
 <p>{{ sub.email }}</p>
+{% if upcoming %}
+<section>
+  <h2>{{ t('next_briefing') }}</h2>
+  {% set stories = upcoming %}{% include "_overview.html" %}
+  {% for s in upcoming %}{% include "_story.html" %}{% endfor %}
+</section>
+{% endif %}
 {% if delivered %}
 <section>
-  {% set stories = delivered %}{% include "_overview.html" %}
+  <h2>{{ t('last_sent') }}</h2>
+  {% set stories = delivered %}{% set overview_id = "overview-sent" %}{% include "_overview.html" %}
   {% for s in delivered %}{% include "_story.html" %}{% endfor %}
 </section>
 {% endif %}

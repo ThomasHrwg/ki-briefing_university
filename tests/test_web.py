@@ -184,3 +184,29 @@ def test_admin_story_rejects_without_csrf(client, admin, db):
     assert r.status_code == 403
     db.refresh(story)
     assert story.status == "neu"
+
+
+def test_manage_page_shows_next_briefing_without_mail(client, outbox, db):
+    src = make_source(db)
+    make_story(db, [src], title="Passt zum Abo", areas=("lehre",))
+    make_story(db, [src], title="Anderer Bereich", areas=("forschung_transfer",))
+    make_story(db, [src], title="Noch Entwurf", status="neu", areas=("lehre",))
+    _register(client)
+    page = client.get(_confirm(client, outbox)).text
+    assert "Neu für Sie" in page and "Passt zum Abo" in page
+    assert "Noch Entwurf" not in page and "Anderer Bereich" not in page
+
+
+def test_admin_reader_view(client, admin, db):
+    src = make_source(db)
+    make_story(db, [src], title="Leitung freigegeben", areas=("leitung",))
+    make_story(db, [src], title="Lehre freigegeben", areas=("lehre",))
+    make_story(db, [src], title="Lehre Entwurf", status="neu", areas=("lehre",))
+    assert client.get("/admin/leseransicht", follow_redirects=False).status_code in (303, 401, 403)
+    _login(client)
+    page = client.get("/admin/leseransicht").text
+    assert "Leitung freigegeben" in page and "Lehre freigegeben" in page and "Lehre Entwurf" not in page
+    page = client.get("/admin/leseransicht?bereich=lehre&bereich=<script>").text
+    assert "Lehre freigegeben" in page and "Leitung freigegeben" not in page
+    from kibriefing.models import Subscriber as Sub
+    assert db.scalar(select(Sub)) is None  # Vorschau speichert nichts

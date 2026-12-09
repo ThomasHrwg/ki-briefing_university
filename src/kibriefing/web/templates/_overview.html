@@ -1,6 +1,6 @@
 {% set tag_ctx = "o" %}
-<nav class="overview" aria-labelledby="overview-title">
-  <h3 id="overview-title">{% if emojis %}<span aria-hidden="true">⚡</span> {% endif %}{{ t('overview') }}</h3>
+<nav class="overview" aria-labelledby="{{ overview_id|default('overview-title') }}">
+  <h3 id="{{ overview_id|default('overview-title') }}">{% if emojis %}<span aria-hidden="true">⚡</span> {% endif %}{{ t('overview') }}</h3>
   <ol>
     {% for s in stories %}
     <li>

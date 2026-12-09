@@ -16,7 +16,7 @@ from urllib.parse import quote
 # escape dient nur zum Erzeugen von XML, nicht zum Parsen.
 from xml.sax.saxutils import escape as xml_escape  # nosec B406
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -46,7 +46,7 @@ from kibriefing.config import (
     llm_choice,
     save_overrides,
 )
-from kibriefing.delivery import manage_link, send_mail
+from kibriefing.delivery import LOOKBACK_DAYS, MAX_STORIES_PER_MAIL, manage_link, select_stories, send_mail
 from kibriefing.i18n import AREA_LABELS, lang_or_default, t
 from kibriefing.models import (
     AdminUser,
@@ -319,6 +319,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             select(Story).join(Delivery, Delivery.story_id == Story.id)
             .where(Delivery.subscriber_id == sub.id).order_by(Delivery.sent_at.desc()).limit(20)
         ))
+        upcoming = select_stories(db, sub)  # was das nächste Briefing enthielte: lesbar auch ohne Mail
         results: list[Story] = []
         q = q.strip()[:100]
         if q:
@@ -332,7 +333,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             request, "manage.html", sub.language, sub=sub, token=token, easy=sub.easy_language, emojis=sub.emojis,
             sources=sources,
             excluded=excluded,
-            bookmarks=bookmarks, delivered=delivered, results=results, q=q,
+            bookmarks=bookmarks, delivered=delivered, results=results, q=q, upcoming=upcoming,
             message=t(sub.language, "confirmed") if ok == 1 else (t(sub.language, "saved") if ok == 2 else None),
         )
 
@@ -641,6 +642,17 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
             story.reviewed_at = utcnow()
         db.commit()
         return RedirectResponse("/admin", 303)
+
+    @app.get("/admin/leseransicht", response_class=HTMLResponse)
+    def admin_reader_view(request: Request, bereich: list[str] = Query(default_factory=list), einfach: str = "",
+                          admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
+        """Vorschau aus Sicht der Abonnierenden, auch ohne Mailversand (nichts wird gespeichert)."""
+        picked = [a for a in dict.fromkeys(bereich[:20]) if a in AREAS] or list(AREAS)
+        reader = Subscriber(areas=picked, easy_language=einfach == "1", emojis=True)  # nur im Speicher
+        stories = select_stories(db, reader)
+        return render(request, "admin_reader.html", settings.default_language, admin=admin, reader_view=True,
+                      stories=stories, picked=picked, easy=reader.easy_language, emojis=True,
+                      lookback=LOOKBACK_DAYS, max_stories=MAX_STORIES_PER_MAIL)
 
     @app.get("/admin/sources", response_class=HTMLResponse)
     def admin_sources(request: Request, admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db),
