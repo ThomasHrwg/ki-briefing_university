@@ -7,10 +7,16 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <button type="submit" {% if last_run.running %}disabled{% endif %}>{{ 'Abruf läuft …' if last_run.running else 'Jetzt abrufen' }}</button>
   </form>
+  {% if last_run.running %}
+  <form method="post" action="/admin/fetch/cancel" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="secondary">{{ 'Wird abgebrochen …' if cancelling else 'Abruf abbrechen' }}</button>
+  </form>
+  {% endif %}
   {% endif %}
 </div>
 {% if status == 'neu' and last_run.running %}<p class="alert" role="status">Die Quellen werden gerade abgerufen. Das dauert ein bis zwei Minuten, danach die Seite neu laden.</p>
-{% elif status == 'neu' and last_run.result %}<p class="alert" role="status">Letzter Abruf: {{ last_run.result['items'] }} neue Meldungen, {{ last_run.result['stories'] }} neue Themen.</p>
+{% elif status == 'neu' and last_run.result %}<p class="alert" role="status">Letzter Abruf: {{ last_run.result['items'] }} neue Meldungen, {{ last_run.result['stories'] }} neue Themen.{% if last_run.result.get('cancelled') %} Abgebrochen: Der Rest wird beim nächsten Abruf aufbereitet.{% endif %}</p>
 {% if last_run.result.get('llm_failed') %}<p class="alert alert-error" role="alert">Das Sprachmodell hat nicht geantwortet. Die Meldungen sind deshalb noch ohne KI-Text. Bitte unter <a href="/admin/einrichtung/3">Einstellungen, Schritt 3</a> Anbieter und Schlüssel prüfen und dann erneut abrufen.</p>{% endif %}
 {% elif status == 'neu' and last_run.error %}<p class="alert alert-error" role="alert">Der letzte Abruf ist fehlgeschlagen ({{ last_run.error }}). Details stehen im Terminal.</p>{% endif %}
 {% if in_progress %}<p class="alert" role="status">{{ in_progress }} neue Meldung(en) warten noch auf die KI-Prüfung. Sie erscheinen nach dem laufenden oder nächsten Abruf.</p>{% endif %}

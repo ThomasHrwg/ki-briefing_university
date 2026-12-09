@@ -321,3 +321,29 @@ def test_sources_removed_from_list_are_retired_not_deleted(client, admin, db, se
     fetched = []
     ingest_all(db, settings, fetcher=lambda src, *_: fetched.append(src.key) or [])
     assert "alt" not in fetched and "bleibt" in fetched
+
+
+def test_cancel_stops_llm_drafting(client, admin, db, settings, monkeypatch):
+    import kibriefing.jobs as jobs
+
+    src = make_source(db)
+    for i in range(3):
+        make_story(db, [src], title=f"Meldung {i}", status="neu", headline="")
+    calls = []
+
+    class _Cancelling(_FakeLLM):
+        def complete_json(self, system, user):
+            calls.append(1)
+            jobs.CANCEL.set()  # Redaktion klickt "Abruf abbrechen", während die erste Meldung läuft
+            return super().complete_json(system, user)
+
+    monkeypatch.setattr(jobs, "make_client", lambda *_: _Cancelling())
+    jobs.CANCEL.clear()
+    result = jobs.run_pipeline(db, settings)
+    jobs.CANCEL.clear()
+    assert result["cancelled"] and len(calls) == 1
+    _login(client)
+    page = client.get("/admin")
+    assert client.post("/admin/fetch/cancel", data={"csrf": "x"}).status_code == 403
+    r = client.post("/admin/fetch/cancel", data={"csrf": csrf_from(page.text)}, follow_redirects=False)
+    assert r.status_code == 303 and not jobs.CANCEL.is_set()  # kein Abruf aktiv: nichts vormerken

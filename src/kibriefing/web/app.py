@@ -551,9 +551,10 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         in_progress = db.scalar(
             select(func.count()).select_from(Story).where(Story.status == "neu", Story.headline == "")
         ) if status == "neu" else 0
-        from kibriefing.jobs import LAST_RUN
+        from kibriefing.jobs import CANCEL, LAST_RUN
 
         return render(request, "admin_stories.html", settings.default_language, admin=admin, stories=stories,
+                      cancelling=CANCEL.is_set() and bool(LAST_RUN.get("running")),
                       status=status, last_run=LAST_RUN, in_progress=in_progress, skipped=max(0, min(skipped, 500)),
                       min_score=settings.filter_min_score, bereich=bereich, relevanz=relevanz)
 
@@ -566,6 +567,15 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
         require_csrf(request, csrf)
         if not PIPELINE_LOCK.locked():
             threading.Thread(target=run_pipeline_exclusive, args=(session_factory, settings), daemon=True).start()
+        return RedirectResponse("/admin?status=neu", 303)
+
+    @app.post("/admin/fetch/cancel")
+    def admin_fetch_cancel(request: Request, csrf: str = Form(""), admin: AdminUser = Depends(require_admin)):
+        from kibriefing.jobs import CANCEL, PIPELINE_LOCK
+
+        require_csrf(request, csrf)
+        if PIPELINE_LOCK.locked():
+            CANCEL.set()
         return RedirectResponse("/admin?status=neu", 303)
 
     @app.post("/admin/bulk")
