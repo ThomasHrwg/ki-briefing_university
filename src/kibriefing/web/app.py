@@ -852,10 +852,10 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                 model = text("llm_model").strip()
                 key = text("llm_api_key") or settings.llm_api_key.get_secret_value()
                 if choice in LLM_PRESETS:
-                    llm_url, default_model, prefixes, key_prefix = LLM_PRESETS[choice]
+                    llm_url, default_model, prefixes, foreign_keys = LLM_PRESETS[choice]
                     if not model.lower().startswith(prefixes):
                         model = default_model
-                    if key and not key.startswith(key_prefix):
+                    if key and key.startswith(foreign_keys):
                         name = "Google Gemini" if choice == "gemini" else "OpenAI"
                         raise ValueError(f"Dieser Schlüssel passt nicht zu {name}. Bitte den Schlüssel neu einfügen "
                                          "oder den passenden Anbieter wählen.")

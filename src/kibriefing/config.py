@@ -170,8 +170,10 @@ SECRET_FIELDS = {"llm_api_key", "smtp_password"}
 # Voreinstellungen für bekannte Cloud-Dienste mit OpenAI-kompatibler Schnittstelle:
 # Auswahlwert -> (Adresse, Standardmodell, Modell-Präfixe, Schlüssel-Präfix)
 LLM_PRESETS = {
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash", ("gemini-",), "AIza"),
-    "openai": ("https://api.openai.com/v1", "gpt-5-mini", ("gpt-", "o"), "sk-"),
+    # Letzter Eintrag: Schlüsselanfänge, die sicher zu einem ANDEREN Anbieter gehören (Google vergibt
+    # inzwischen Schlüssel in mehreren Formaten, daher keine Positivprüfung)
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash", ("gemini-",), ("sk-",)),
+    "openai": ("https://api.openai.com/v1", "gpt-5-mini", ("gpt-", "o"), ("AIza", "sk-ant-")),
 }
 
 

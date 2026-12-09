@@ -246,6 +246,13 @@ def test_llm_presets_fill_address_and_model(client, admin, settings):
     assert 'value="gemini" checked' in page
     bad = _post_step(client, 3, {"llm_provider": "openai", "llm_model": "", "llm_base_url": ""})
     assert bad.status_code == 400 and "passt nicht zu OpenAI" in bad.text
+    # Google-Schlüssel gibt es in mehreren Formaten: nur sicher fremde Schlüssel ablehnen
+    ok = _post_step(client, 3, {"llm_provider": "gemini", "llm_model": "gemini-flash-lite-latest", "llm_base_url": "",
+                                "llm_api_key": "AQ.NeuesFormat123"})
+    assert ok.status_code == 303 and settings.llm_model == "gemini-flash-lite-latest"
+    bad = _post_step(client, 3, {"llm_provider": "gemini", "llm_model": "", "llm_base_url": "",
+                                 "llm_api_key": "sk-proj-abc"})
+    assert bad.status_code == 400 and "passt nicht zu Google Gemini" in bad.text
     ok = _post_step(client, 3, {"llm_provider": "anthropic", "llm_model": "gemini-3.5-flash", "llm_base_url": "",
                                 "llm_api_key": "sk-ant-x"})
     assert ok.status_code == 303 and settings.llm_provider == "anthropic" and settings.llm_model == ""
