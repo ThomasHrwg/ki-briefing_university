@@ -177,15 +177,6 @@ sources:
     areas: [lehre, didaktik, it_datenschutz, studierende]
     status: ungeprüft  # WordPress-Standardfeed
 
-  - key: educause-teaching
-    name: EDUCAUSE Review – Teaching and Learning (USA)
-    url: https://er.educause.edu/channels/teaching-learning/rss
-    kind: rss
-    category: netzwerk
-    language: en
-    areas: [lehre, didaktik]
-    status: adresse-amtlich
-
   - key: oecd-ai
     name: OECD.AI Policy Observatory – News
     url: https://oecd.ai/en/wonk
