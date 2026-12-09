@@ -309,7 +309,8 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
     @app.get("/m/{token}", response_class=HTMLResponse)
     def manage(request: Request, token: str, ok: int = 0, q: str = "", db: Session = Depends(get_db)):
         sub = subscriber_from_token(db, token)
-        sources = list(db.scalars(select(Source).where(Source.enabled.is_(True)).order_by(Source.name)))
+        sources = list(db.scalars(
+            select(Source).where(Source.enabled.is_(True), Source.retired.is_(False)).order_by(Source.name)))
         excluded = set(db.scalars(select(SourceExclusion.source_id).where(SourceExclusion.subscriber_id == sub.id)))
         bookmarks = list(db.scalars(
             select(Story).join(Bookmark, Bookmark.story_id == Story.id).where(Bookmark.subscriber_id == sub.id)
@@ -644,7 +645,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
     @app.get("/admin/sources", response_class=HTMLResponse)
     def admin_sources(request: Request, admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db),
                       error: str = ""):
-        sources = list(db.scalars(select(Source).order_by(Source.name)))
+        sources = list(db.scalars(select(Source).where(Source.retired.is_(False)).order_by(Source.name)))
         return render(request, "admin_sources.html", settings.default_language, admin=admin, sources=sources,
                       error=error[:200])
 
@@ -653,7 +654,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                             admin: AdminUser = Depends(require_admin), db: Session = Depends(get_db)):
         require_csrf(request, csrf)
         src = db.get(Source, source_id)
-        if src is None:
+        if src is None or src.retired:
             raise HTTPException(status_code=404)
         src.enabled = not src.enabled
         db.commit()
@@ -739,7 +740,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
 
     def wizard_render(request: Request, step: int, admin: AdminUser, db: Session, status_code: int = 200, **ctx):
         order = ["offiziell", "netzwerk", "wissenschaft", "preprint", "fachmedium", "anbieter"]
-        sources = sorted(db.scalars(select(Source)), key=lambda x: (
+        sources = sorted(db.scalars(select(Source).where(Source.retired.is_(False))), key=lambda x: (
             order.index(x.category) if x.category in order else 99, x.name.lower())) if step == 5 else []
         locked = {f: env_locked(f) for f in (
             "institution_name", "state", "profile", "base_url", "default_language", "brand_color", "logo_file",
@@ -883,7 +884,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker |
                            "setup_done": True}
                 enabled = {int(v) for v in form.getlist("enabled")
                            if isinstance(v, str) and v.isascii() and v.isdigit() and len(v) < 12}
-                for src in db.scalars(select(Source)):
+                for src in db.scalars(select(Source).where(Source.retired.is_(False))):
                     src.enabled = src.id in enabled
             updates = {k: v for k, v in updates.items() if not env_locked(k)}
             if updates:

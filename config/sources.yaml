@@ -44,15 +44,6 @@ sources:
     selectors: {item: "li", title: "a", link: "a"}
     status: ungeprüft
 
-  - key: hrk-presse
-    name: Hochschulrektorenkonferenz (HRK) – Pressemitteilungen
-    url: https://www.hrk.de/rss-feed-en/rss.xml
-    kind: rss
-    category: netzwerk
-    language: en
-    areas: [leitung, lehre, recht, forschung_transfer]
-    status: feed-geprüft  # RSS 2.0, Dezember 2026 abgerufen (englische Fassung)
-
   - key: hfd-news
     name: Hochschulforum Digitalisierung
     url: https://hochschulforumdigitalisierung.de/news/
@@ -93,15 +84,6 @@ sources:
     areas: [forschung_transfer]
     status: ungeprüft
 
-  - key: netzpolitik
-    name: netzpolitik.org
-    url: https://netzpolitik.org/feed/
-    kind: rss
-    category: fachmedium
-    areas: [recht, it_datenschutz]
-    status: ungeprüft
-
-  # ---------------------------------------------------------------- A Politik und Recht
   - key: bfdi-presse
     name: Bundesbeauftragte für den Datenschutz (BfDI) – Pressemitteilungen
     url: https://www.bfdi.bund.de/DE/BfDI/Presse/Pressemitteilungen/pressemitteilungen_node.html
@@ -110,22 +92,6 @@ sources:
     areas: [it_datenschutz, recht]
     selectors: {item: "table tbody tr", title: "td a", link: "td a", date: "td"}
     status: ungeprüft  # kein RSS-Feed; Liste ist eine Tabelle (Datum, Titel)
-
-  - key: bsi-presse
-    name: BSI – Presse, Kurzmeldungen und Veranstaltungen
-    url: https://www.bsi.bund.de/SiteGlobals/Functions/RSSFeed/RSSNewsfeed/RSSNewsfeed_Presse_Veranstaltungen.xml?nn=910128
-    kind: rss
-    category: offiziell
-    areas: [it_datenschutz]
-    status: adresse-amtlich
-
-  - key: bnetza-presse
-    name: Bundesnetzagentur – Pressemitteilungen (KI-Aufsicht)
-    url: https://www.bundesnetzagentur.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/RSSNewsfeed_Pressemitteilungen.xml?nn=693926
-    kind: rss
-    category: offiziell
-    areas: [recht, it_datenschutz, leitung]
-    status: adresse-amtlich  # enthält auch Energie/Telekommunikation; das Sprachmodell filtert auf KI
 
   - key: edpb-news
     name: Europäischer Datenschutzausschuss (EDPB) – News
@@ -219,18 +185,6 @@ sources:
     language: en
     areas: [lehre, didaktik]
     status: adresse-amtlich
-
-  - key: unesco-ai-education
-    name: UNESCO – KI in der Bildung
-    url: https://www.unesco.org/en/digital-education/artificial-intelligence
-    kind: html
-    ai_focus: true
-    category: offiziell
-    language: en
-    areas: [leitung, lehre, didaktik]
-    selectors: {item: "auto"}
-    status: ungeprüft  # Server bricht Verbindung ab (Test 06.12.)
-    enabled: false
 
   - key: oecd-ai
     name: OECD.AI Policy Observatory – News

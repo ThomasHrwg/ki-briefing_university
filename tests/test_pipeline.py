@@ -143,7 +143,7 @@ def test_shipped_source_list_is_valid():
 
     entries = load_sources_file(Path(__file__).parent.parent / "config" / "sources.yaml")
     keys = [e["key"] for e in entries]
-    assert len(keys) == len(set(keys)) and len(entries) >= 30
+    assert len(keys) == len(set(keys)) and len(entries) >= 25
     for entry in entries:
         validate_source_entry(entry)
     # Anbieter-Blogs und allgemeine Fachmedien sind ab Werk aus (Rauschen)

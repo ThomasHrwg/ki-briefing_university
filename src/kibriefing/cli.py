@@ -65,7 +65,7 @@ def cmd_check_sources() -> int:
     robots = RobotsCache(settings.user_agent, settings.fetch_timeout_seconds)
     failed = 0
     with factory() as db:
-        for src in db.scalars(select(Source).order_by(Source.name)):
+        for src in db.scalars(select(Source).where(Source.retired.is_(False)).order_by(Source.name)):
             try:
                 n = len(fetch_source(src, settings, robots))
                 empty = "LEER (Feed hat gerade keine Einträge)" if src.kind == "rss" else "LEER (Seite prüfen)"

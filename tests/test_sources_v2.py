@@ -293,3 +293,31 @@ def test_admin_filters_by_area_and_relevance(client, admin, db):
     r = client.post("/admin/bulk", data={"csrf": csrf, "action": "reject", "ids": [],
                                          "bereich": "lehre", "relevanz": "evil"}, follow_redirects=False)
     assert r.headers["location"] == "/admin?status=neu&bereich=lehre"
+
+
+def test_sources_removed_from_list_are_retired_not_deleted(client, admin, db, settings):
+    from kibriefing.models import Source
+    from kibriefing.pipeline.ingest import sync_sources
+
+    entry = {"key": "alt", "name": "Alte Quelle", "url": "https://alt.example.org/feed", "kind": "rss",
+             "category": "offiziell", "areas": ["leitung"]}
+    sync_sources(db, [entry, {**entry, "key": "bleibt", "name": "Bleibt"}])
+    own = Source(key="eigene", name="Eigene", url="https://e.example.org/feed", kind="rss", category="offiziell",
+                 areas=["leitung"], custom=True)
+    db.add(own)
+    db.commit()
+    old = db.scalar(select(Source).where(Source.key == "alt"))
+    make_story(db, [old], title="Alte Meldung", status="freigegeben")
+    sync_sources(db, [{**entry, "key": "bleibt", "name": "Bleibt"}])
+    db.refresh(old)
+    assert old.retired and not old.enabled
+    assert not db.scalar(select(Source).where(Source.key == "eigene")).retired
+    _login(client)
+    page = client.get("/admin/sources").text
+    assert "Alte Quelle" not in page and "Bleibt" in page and "Eigene" in page
+    assert "Alte Quelle" not in client.get("/admin/einrichtung/5").text
+    csrf = csrf_from(page)
+    assert client.post(f"/admin/sources/{old.id}/toggle", data={"csrf": csrf}).status_code == 404
+    fetched = []
+    ingest_all(db, settings, fetcher=lambda src, *_: fetched.append(src.key) or [])
+    assert "alt" not in fetched and "bleibt" in fetched

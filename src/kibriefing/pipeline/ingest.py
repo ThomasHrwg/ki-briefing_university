@@ -55,8 +55,15 @@ def validate_source_entry(entry: dict) -> None:
 
 
 def sync_sources(db: Session, entries: list[dict]) -> None:
-    """Übernimmt die kuratierte Liste. Eigene Quellen der Hochschule und Abschaltungen bleiben erhalten."""
+    """Übernimmt die kuratierte Liste. Eigene Quellen der Hochschule und Abschaltungen bleiben erhalten.
+
+    Kuratierte Quellen, die nicht mehr in der Liste stehen, werden stillgelegt (nicht gelöscht,
+    damit bisherige Meldungen ihre Herkunft behalten)."""
     existing = {s.key: s for s in db.scalars(select(Source))}
+    listed = {entry["key"] for entry in entries}
+    for src in existing.values():
+        if not src.custom and src.key not in listed:
+            src.enabled, src.retired = False, True
     for entry in entries:
         src = existing.get(entry["key"])
         if src is None:
@@ -64,6 +71,7 @@ def sync_sources(db: Session, entries: list[dict]) -> None:
             db.add(src)
         elif src.custom:
             continue
+        src.retired = False
         src.name = entry["name"]
         src.url = entry["url"]
         src.kind = entry["kind"]
@@ -113,7 +121,7 @@ def ingest_all(db: Session, settings: Settings, fetcher=fetch_source) -> int:
     robots = RobotsCache(settings.user_agent, settings.fetch_timeout_seconds)
     on_topic = keyword_matcher(settings.filter_keywords)
     new_count = 0
-    for src in db.scalars(select(Source).where(Source.enabled.is_(True))):
+    for src in db.scalars(select(Source).where(Source.enabled.is_(True), Source.retired.is_(False))):
         try:
             raw_items = fetcher(src, settings, robots)
         except Exception as exc:  # noqa: BLE001 - eine kaputte Quelle darf die anderen nicht blockieren

@@ -64,6 +64,8 @@ class Source(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     custom: Mapped[bool] = mapped_column(Boolean, default=False)  # von der Hochschule ergänzt
     ai_focus: Mapped[bool] = mapped_column(Boolean, default=False)  # reine KI-Quelle: kein Stichwort-Filter
+    # Aus der kuratierten Liste entfernt: wird nicht mehr abgerufen und nicht mehr angeboten, Verlauf bleibt
+    retired: Mapped[bool] = mapped_column(Boolean, default=False)
     last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     last_error: Mapped[str | None] = mapped_column(String(300))
 

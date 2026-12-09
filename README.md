@@ -55,15 +55,17 @@ Zeitplan im Betrieb: Abruf alle zwei Stunden von 5 bis 21 Uhr, Versand stündlic
 
 Die Startliste steht in [`config/sources.yaml`](config/sources.yaml). Einträge mit `status: ungeprüft` sind noch nicht live verifiziert; Selektoren für HTML-Seiten müssen eventuell angepasst werden. Bitte nach der Installation `kibriefing check-sources` ausführen.
 
-Die Liste umfasst 31 Quellen in fünf Gruppen:
+Die Liste umfasst 26 Quellen in fünf Gruppen:
 
 | Gruppe | Beispiele | ab Werk |
 |---|---|---|
-| Politik und Recht | EU/AI Office, BMFTR, BfDI, BSI, Bundesnetzagentur, DSK, EDPB, Landesdatenschutz | an |
-| Hochschulwelt | HRK, KMK, Wissenschaftsrat, Stifterverband, DZHW, CHE, HFD, KI-Campus, Forschung & Lehre | an |
-| International | Jisc, EDUCAUSE, UNESCO, OECD.AI | an |
+| Politik und Recht | EU/AI Office, BMFTR, BfDI, DSK, EDPB, Landesdatenschutz | an |
+| Hochschulwelt | KMK, Wissenschaftsrat, Stifterverband, DZHW, CHE, HFD, KI-Campus, Forschung & Lehre | an |
+| International | Jisc, EDUCAUSE, OECD.AI | an |
 | Wissenschaft | arXiv (Preprints), idw | an / aus |
 | Anbieter und Fachmedien | OpenAI, Anthropic, Google, Mistral, heise, The Decoder, t3n | aus |
+
+Quellen, deren robots.txt automatische Abrufe verbietet, sind bewusst nicht enthalten (Stand 12/2026: BSI, Bundesnetzagentur, HRK, netzpolitik.org; UNESCO wegen Verbindungsabbrüchen). Das Tool respektiert robots.txt immer.
 
 Die Landesdatenschutzbehörde (voreingestellt: Thüringen) bitte an das eigene Bundesland anpassen.
 
